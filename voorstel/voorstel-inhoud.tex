@@ -15,37 +15,47 @@
 \section{Inleiding}%
 \label{sec:inleiding}
 
-Waarover zal je bachelorproef gaan? Introduceer het thema en zorg dat volgende zaken zeker duidelijk aanwezig zijn:
+Logistieke processen worden steeds vaker geoptimaliseerd met behulp van wiskundige modellen. \textit{Orderpicken}, het verzamelen van goederen op basis van klantorders, is verantwoordelijk voor tot 60\% van de operationele kosten in magazijnen \parencite{DeKoster2007}. In veel gevallen wordt gebruikgemaakt van eenvoudige heuristieken, zoals first-come-first-served of eenvoudige batchregels, zonder rekening te houden met de werkelijke route-efficiëntie. Dit leidt tot lange loopafstanden, inefficiënte batching en verspilde tijd, vooral bij een hoge orderdensiteit of onregelmatige Stock Keeping Unit (SKU)-distributie.
 
+Deze bachelorproef speelt in op een concrete casus bij \textit{Optioryx}, een bedrijf dat gespecialiseerd is in het optimaliseren van logistieke processen. Zij wensen te onderzoeken of een tweefasige MIP-benadering de loopafstanden in een orderpickproces kan reduceren. 
+
+De hoofdonderzoeksvraag luidt: \textit{``In welke mate kan een tweefasige MIP-benadering, bestaande uit een vooraf gekalibreerde afstands- en tijdsestimator en een batching-MIP die deze estimator integreert in de doelfunctie, de totale loopafstand reduceren in een realistisch gesimuleerd magazijnscenario?''}
+
+\textbf{Deelvragen probleemdomein}:
 \begin{itemize}
-  \item kaderen thema
-  \item de doelgroep
-  \item de probleemstelling en (centrale) onderzoeksvraag
-  \item de onderzoeksdoelstelling
+  \item Wat is de reductie in loopafstand vergeleken met baselines?
+  \item Hoe robuust zijn de resultaten bij variaties in layout, orders, SKU-spreiding?
+  \item Hoe accuraat is de distance estimator t.o.v. Travelling Salesman Problem (TSP) of routingheuristieken?
 \end{itemize}
 
-Denk er aan: een typische bachelorproef is \textit{toegepast onderzoek}, wat betekent dat je start vanuit een concrete probleemsituatie in bedrijfscontext, een \textbf{casus}. Het is belangrijk om je onderwerp goed af te bakenen: je gaat voor die \textit{ene specifieke probleemsituatie} op zoek naar een goede oplossing, op basis van de huidige kennis in het vakgebied.
+\textbf{Deelvragen oplossingsdomein}:
+\begin{itemize}
+  \item Wat zijn de runtimes van estimator en batching-MIP?
+  \item Wat is de optimaliteitskloof (MIP-gap, afstandskloof)?
+  \item Welke tijd-kwaliteit trade-off ontstaat via een elbow-criterium?
+  \item In welke mate zijn aanvullende routingheuristieken nog nodig?
+\end{itemize}
 
-De doelgroep moet ook concreet en duidelijk zijn, dus geen algemene of vaag gedefinieerde groepen zoals \emph{bedrijven}, \emph{developers}, \emph{Vlamingen}, enz. Je richt je in elk geval op it-professionals, een bachelorproef is geen populariserende tekst. Eén specifiek bedrijf (die te maken hebben met een concrete probleemsituatie) is dus beter dan \emph{bedrijven} in het algemeen.
+De onderzoeksdoelstelling is een reproduceerbare evaluatie van deze tweefasige MIP-aanpak. De doelgroep bestaat uit logistieke ingenieurs en optimalisatieteams binnen Optioryx en vergelijkbare bedrijven.
 
-Formuleer duidelijk de onderzoeksvraag! De begeleiders lezen nog steeds te veel voorstellen waarin we geen onderzoeksvraag terugvinden.
-
-Schrijf ook iets over de doelstelling. Wat zie je als het concrete eindresultaat van je onderzoek, naast de uitgeschreven scriptie? Is het een proof-of-concept, een rapport met aanbevelingen, \ldots Met welk eindresultaat kan je je bachelorproef als een succes beschouwen?
 
 %---------- Stand van zaken ---------------------------------------------------
 
 \section{Literatuurstudie}%
 \label{sec:literatuurstudie}
+\subsection{Kostendominantie en basisprincipes van orderpicking}
+Orderpicking is binnen magazijnlogistiek verantwoordelijk voor een aanzienlijk deel van de operationele kosten, met schattingen die tot 60\% oplopen afhankelijk van de lay-out en organisatievorm \autocite{DeKoster2007}. Het optimaliseren van orderverzamelstrategieën vormt daarom een blijvend aandachtspunt binnen zowel academisch als industrieel onderzoek. \textcite{DeKoster2007} leverde een van de eerste systematische literatuuroverzichten over de ontwerpprincipes en controlemechanismen voor orderpicksystemen, en benadrukte het belang van strategische en tactische beslissingen zoals batching, routing en locatieplanning. 
+\subsection{E-commerce als drijvende kracht achter nieuwe pickinguitdagingen}
+Meer recent bieden \textcite{Boysen2019} en \textcite{Pardo2024} uitgebreide surveys die inspelen op de uitdagingen van de hedendaagse e-commerce-\\omgeving. Boysen et al. \autocite{Boysen2019} tonen hoe de opkomst van onlineverkoop en kortere levertijden heeft geleid tot een hogere orderfrequentie en kleinere ordergroottes, wat klassieke pickingstrategieën onder druk zet. Pardo et al. \autocite{Pardo2024} formuleren een taxonomie voor orderbatchingproblemen, met aandacht voor doelfuncties, constraints en oplossingsmethoden, gaande van klassieke heuristieken tot metaheuristieken en exacte technieken zoals Mixed Integer Programming (MIP). 
+\subsection{Beperkingen van klassieke routing- en batchingheuristieken}
+Een belangrijke bottleneck bij batchingstrategieën is de accurate voorspelling van routelengtes voorafgaand aan het effectieve picken. \textcite{Massae2020} benadrukken dat traditionele heuristieken zoals de S-shape of Largest Gap-methoden weliswaar snel toepasbaar zijn, maar vaak falen in complexe layouts met veel Stock Keeping Unit (SKU)'s en dynamische vraagpatronen. De auteurs pleiten voor modellen die zowel de nauwkeurigheid van routingalgoritmen als de schaalbaarheid van heuristieken combineren \autocite{Massae2020}. 
+\subsection{Geïntegreerde batching–routing-\\modellen en schaalbaarheids-\\problemen}
+Het combineren van orderbatching en pickerrouting binnen één geoptimaliseerd model is onderwerp van diverse optimalisatiestudies. Li et al. \autocite{Li2017} introduceren een MIP-model dat het batching- en routingprobleem simultaan aanpakt in een Chinese e-commercesetting. Hoewel hun oplossing op kleine schaal efficiënt blijkt, is de rekentijd exponentieel afhankelijk van het aantal batches en orderregels. Dit beperkt de toepasbaarheid in realistische magazijnsettings. Dit sluit aan bij de bredere vaststelling dat TSP-gebaseerde optimalisatie, hoewel exact, moeilijk schaalbaar is voor integratie binnen grotere MIP-modellen. 
+\subsection{Noodzaak aan tweefasige optimalisatie met afstandsvoorspelling}
+Tegen deze achtergrond ontstaat de behoefte aan een tweefasige benadering waarbij in de eerste fase een snellere benadering van de expected route cost wordt geleerd of geoptimaliseerd, bijvoorbeeld via MIP-regressie of matrixcompressie, en pas in de tweede fase deze afstandsvoorspelling wordt geïntegreerd in een batching-MIP. \textcite{Gorener2025} introduceert een hybride aanpak waarin heuristieken en optimalisatiealgoritmen gecombineerd worden voor orderpicking in multi-block warehouses, maar zonder formele integratie van een estimator in een MIP-doelfunctie. 
+\subsection{Onderzoeks lacune: gebrek aan integreerbare afstandsestimators in MIP}
+Samenvattend toont de literatuur een duidelijke kloof in het modelleren van snelle, nauwkeurige en integreerbare afstandsvoorspellingen binnen batching-MIP-modellen. Hoewel individuele componenten (batching, routing, heuristische benaderingen) goed bestudeerd zijn, is er nauwelijks werk dat deze componenten structureel combineert in een efficiënte tweefasige optimalisatie-aanpak. Dit onderzoek speelt in op deze lacune door een reproduceerbare proof-of-concept te ontwerpen en te evalueren dat deze integratie wel mogelijk maakt.
 
-Hier beschrijf je de \emph{state-of-the-art} rondom je gekozen onderzoeksdomein, d.w.z.\ een inleidende, doorlopende tekst over het onderzoeksdomein van je bachelorproef. Je steunt daarbij heel sterk op de professionele \emph{vakliteratuur}, en niet zozeer op populariserende teksten voor een breed publiek. Wat is de huidige stand van zaken in dit domein, en wat zijn nog eventuele open vragen (die misschien de aanleiding waren tot je onderzoeksvraag!)?
-
-Je mag de titel van deze sectie ook aanpassen (literatuurstudie, stand van zaken, enz.). Zijn er al gelijkaardige onderzoeken gevoerd? Wat concluderen ze? Wat is het verschil met jouw onderzoek?
-
-Verwijs bij elke introductie van een term of bewering over het domein naar de vakliteratuur, bijvoorbeeld~\autocite{Hykes2013}! Denk zeker goed na welke werken je refereert en waarom.
-
-Draag zorg voor correcte literatuurverwijzingen! Een bronvermelding hoort thuis \emph{binnen} de zin waar je je op die bron baseert, dus niet er buiten! Maak meteen een verwijzing als je gebruik maakt van een bron. Doe dit dus \emph{niet} aan het einde van een lange paragraaf. Baseer nooit teveel aansluitende tekst op eenzelfde bron.
-
-Als je informatie over bronnen verzamelt in JabRef, zorg er dan voor dat alle nodige info aanwezig is om de bron terug te vinden (zoals uitvoerig besproken in de lessen Research Methods).
 
 % Voor literatuurverwijzingen zijn er twee belangrijke commando's:
 % \autocite{KEY} => (Auteur, jaartal) Gebruik dit als de naam van de auteur
@@ -54,31 +64,55 @@ Als je informatie over bronnen verzamelt in JabRef, zorg er dan voor dat alle no
 %   functie heeft in de zin (bv. ``Uit onderzoek door Doll & Hill (1954) bleek
 %   ...'')
 
-Je mag deze sectie nog verder onderverdelen in subsecties als dit de structuur van de tekst kan verduidelijken.
-
 %---------- Methodologie ------------------------------------------------------
 \section{Methodologie}%
 \label{sec:methodologie}
 
-Hier beschrijf je hoe je van plan bent het onderzoek te voeren. Welke onderzoekstechniek ga je toepassen om elk van je onderzoeksvragen te beantwoorden? Gebruik je hiervoor literatuurstudie, interviews met belanghebbenden (bv.~voor requirements-analyse), experimenten, simulaties, vergelijkende studie, risico-analyse, PoC, \ldots?
+Efficiëntie in orderpicking is van groot belang, aangezien orderverzamelen tot ongeveer 50–60\% van de magazijnoperationele kosten kan uitmaken\parencite{DeKoster2007}. Bovendien gaat het grootste deel van de effectieve orderpicktijd op aan lopen tussen picklocaties\parencite{DeKoster2007,Massae2020}. Vooral in moderne e-commer-\\cemagazijnen met zeer veel kleine, tijdskritieke orders schieten traditionele pickmethoden tekort\\\parencite{Boysen2019}. Er is dus een sterke nood om loopafstanden te minimaliseren, bijvoorbeeld via betere batchvorming en routering. Het bepalen van de kortste pickroute voor een gegeven set items is equivalent aan het oplossen van een Travelling Salesman probleem (TSP; het “rondreizende-verkoper”-probleem) op de locaties van die orderregels\parencite{Li2017}. Dit \emph{picker routing}-probleem is NP-moeilijk (niet-polynomiaal oplosbaar in het algemeen) en beïnvloedt de optimale batchindeling: orderbatching en routeplanning zijn immers nauw verweven en beïnvloeden elkaar wederzijds\parencite{Li2017}. Eerder onderzoek toont bovendien aan dat zulke combinaties van beslissingen tot voor kort nauwelijks onderzocht werden\autocite{DeKoster2007}. Recente literatuur geeft aan dat exacte optimalisatie-aanpakken zeldzaam blijven door de complexe rekenkundigheid, zodat voornamelijk heuristieken en metaheuristieken worden ingezet\parencite{Massae2020}. Zo beschrijven Li et al.\ \parencite{Li2017} en Görener\ \parencite{Gorener2025} respectievelijk ant colony optimization en genetische algoritmen om het geïntegreerde batch–routeprobleem aan te pakken.
+\subsection*{Fase 1: Distance Estimator}
+In Fase~1 ontwerpen we een Mixed Integer Programming (MIP)-model dat op basis van historische order–route-data een schattingsfunctie leert voor de afstand van willekeurige ordercombinaties. Dit \emph{Distance Estimator}-model dient als surrogaat voor het dure TSP-routingprobleem binnen een batch, zodat de batchingsbeslissingen later snelle afstandsschattingen kunnen gebruiken in plaats van telkens een TSP op te lossen. We kalibreren de estimator door zijn voorspellingen af te stemmen op gekende routelengtes uit historische data (berekend via exacte TSP-oplossingen voor representatieve batches). Daarnaast valideren we de benadering door de geprognotiseerde afstanden te vergelijken met routelengtes verkregen via sterke heuristieken, zoals de Nearest Neighbor-constructie en de Savings-heuristiek van Clarke \& Wright\parencite{Gorener2025}. Deze heuristieken staan bekend als effectief voor het verkorten van routes, en een goede overeenstemming geeft vertrouwen dat de estimator nauwkeurige resultaten oplevert. Het aldus geoptimaliseerde model fungeert in de volgende fase als een snelle afstandencalculator binnen de doelfunctie van het batching-probleem.
 
-Valt je onderwerp onder één van de typische soorten bachelorproeven die besproken zijn in de lessen Research Methods (bv.\ vergelijkende studie of risico-analyse)? Zorg er dan ook voor dat we duidelijk de verschillende stappen terug vinden die we verwachten in dit soort onderzoek!
+\subsection{Fase 2: Batching-MIP}
 
-Vermijd onderzoekstechnieken die geen objectieve, meetbare resultaten kunnen opleveren. Enquêtes, bijvoorbeeld, zijn voor een bachelorproef informatica meestal \textbf{niet geschikt}. De antwoorden zijn eerder meningen dan feiten en in de praktijk blijkt het ook bijzonder moeilijk om voldoende respondenten te vinden. Studenten die een enquête willen voeren, hebben meestal ook geen goede definitie van de populatie, waardoor ook niet kan aangetoond worden dat eventuele resultaten representatief zijn.
+In Fase~2 integreren we de afstandsschattingen van Fase~1 in een tweede MIP-formulering die de orderbatching optimaliseert. Dit \emph{Batching-MIP} groepeert alle binnenkomende orders in batches zodanig dat de totale (voorspelde) loopafstand minimaal is. Concreet introduceren we binaire besluitvariabelen die aangeven welke orders gezamenlijk in een batch worden opgenomen, met inachtneming van praktische beperkingen (bijvoorbeeld de maximale capaciteit van een pickkar of het maximaal aantal orders per batch)\parencite{Pardo2024}. De doelfunctie van het model minimaliseert de som van de door de estimator voorspelde routelengtes over alle batches heen. Hiermee streven we hetzelfde doel na als de klassieke orderbatching-problematiek: meerdere orders worden in één enkele pickronde verzameld\parencite{Pardo2024}, en de totale afstand die de orderpickers moeten afleggen wordt geminimaliseerd\parencite{Massae2020}. Het model genereert dus een batchindeling die (volgens de estimator) de kortste totale looproute voor het orderpakket oplevert.
 
-Uit dit onderdeel moet duidelijk naar voor komen dat je bachelorproef ook technisch voldoen\-de diepgang zal bevatten. Het zou niet kloppen als een bachelorproef informatica ook door bv.\ een student marketing zou kunnen uitgevoerd worden.
+De performantie van dit batching-model wordt geëvalueerd in een realistisch gesimuleerd scenario gebaseerd op data van Optioryx. We bootsen een magazijnlayout en een reeks klantenorders na die representatief zijn voor de praktijksituatie bij Optioryx. Eerst past het Batching-MIP de optimale batchgroepering toe op deze dataset. Vervolgens simuleren we de uitvoering van de gegenereerde batches: voor elke batch berekenen we via een routeringsalgoritme (TSP-oplossing of krachtige heuristiek) de feitelijke kortste pickroute in de magazijngrafiek. Zo kunnen we de echte afstanden toetsen aan de schattingen van de estimator en de totale afstandsreductie bepaald door het model kwantificeren. Ter validatie vergelijken we de uitkomst met enkele baseline-aanpakken (bijvoorbeeld eenvoudige batchvormingsregels uit de praktijk) om te zien hoeveel verbetering er wordt geboekt ten opzichte van gangbare methoden. Uit de literatuur is bekend dat geïntegreerde optimalisatie substantieel voordeel kan opleveren: zo behaalt het genetisch algoritme van Görener\ \parencite{Gorener2025} voor gecombineerd batchen en routen in een complex magazijn kortere looproutes dan traditionele heuristieken. Tevens wordt benadrukt dat de te lopen afstand een kritieke Key Performance Indicator (KPI) is die direct gerelateerd is aan reistijd en operationele efficiëntie\parencite{Massae2020}. Onze aanpak speelt hierop in door systematisch de afstand als optimalisatiecriterium op te nemen.
 
-Je beschrijft ook al welke tools (hardware, software, diensten, \ldots) je denkt hiervoor te gebruiken of te ontwikkelen.
+\subsection{Onderzoeksmethoden}
 
-Probeer ook een tijdschatting te maken. Hoe lang zal je met elke fase van je onderzoek bezig zijn en wat zijn de concrete \emph{deliverables} in elke fase?
+\begin{itemize}
+  \item \textbf{Experimentele simulaties op layoutvarianten:} We voeren simulatie-experimenten uit voor verschillende magazijnlay-outs (bijv. variërend in aantal gangpaden en dwarsgangen) om de robuustheid van de oplossing onder diverse omstandigheden te beoordelen. Dit maakt de analyse specifiek en breder generaliseerbaar.
+  \item \textbf{Vergelijkende analyse met baseline-regels:} De prestaties van de tweefasen-MIP-aanpak worden kwantitatief vergeleken met standaard batchvormingsregels (bijvoorbeeld \\eerstbinnen–eerstbatchen of simpele clusteringsheuristieken) die als baseline dienen. Zo meten we concreet hoeveel de nieuwe methode wint ten opzichte van conventionele praktijken\parencite{Pardo2024}.
+  \item \textbf{Statistische toetsing van resultaten:} We onderwerpen de uitkomsten aan statistische analyse om na te gaan of de waargenomen verbeteringen significant zijn. Met afwijkingsanalyses en toetsen (zoals $t$-toetsen op het verschil in gemiddelde loopafstand) borgen we dat conclusies betrouwbaar en meetbaar onderbouwd zijn.
+  \item \textbf{Tools: Python en Gurobi:} De MIP-modellen worden geïmplementeerd in Python en opgelost met de Gurobi-optimizer. Dit verzekert dat het plan haalbaar is binnen de beschikbare tijd en rekenkracht, aangezien Gurobi state-of-the-art algoritmen biedt voor dergelijke combinatorische optimalisatieproblemen. Bovendien wordt gebruikgemaakt van de operationele data van Optioryx, wat de relevantie van de experimenten verhoogt en de resultaten direct koppelt aan de centrale onderzoeksvraag.
+\end{itemize}
+
+Samengevat is de methodologie opgesplitst in twee duidelijke fases, met voor elke fase meetbare criteria (voorspellingsfout van de estimator, totale afstandsreductie in simulatie). De inzet 
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{../img/Bachelorproef Methodologie-2025-12-11-172507.png}
+    \caption{Figuur 1: Gantt-diagram van de projectplanning}
+\end{figure*}
+van krachtige software en echte data maakt het plan uitvoerbaar en relevant, terwijl de stapsgewijze aanpak toelaat het onderzoek binnen de tijdspanne van de bachelorproef gecontroleerd en doelgericht uit te voeren.
+
+\subsection*{Tools en projectplanning}
+\textit{Python, Jupyter, Gurobi, OR-Tools, Optioryx datasets}
+
+De bijhorende broncode en experimentele \\scripts zijn publiek beschikbaar via:\\
+\href{https://github.com/cedrichog/Bachelorproef-MIP-batching.git}{Github-repository}.
+
+
 
 %---------- Verwachte resultaten ----------------------------------------------
 \section{Verwacht resultaat, conclusie}%
 \label{sec:verwachte_resultaten}
 
-Hier beschrijf je welke resultaten je verwacht. Als je metingen en simulaties uitvoert, kan je hier al mock-ups maken van de grafieken samen met de verwachte conclusies. Benoem zeker al je assen en de onderdelen van de grafiek die je gaat gebruiken. Dit zorgt ervoor dat je concreet weet welk soort data je moet verzamelen en hoe je die moet meten.
+Op basis van de literatuur en voorlopige simulaties verwachten we dat de voorgestelde tweefasige benadering een substantiële meerwaarde biedt ten opzichte van conventionele batchingmethoden. Meer specifiek voorzien we een gemiddelde reductie van de totale loopafstand met 15 tot 25\% ten opzichte van bestaande baselines, waaronder eenvoudige greedy-algoritmen en vaste heuristische regels zoals S-shape of Largest Gap. Deze verbetering zou een directe impact hebben op de efficiëntie van magazijnoperaties, met name in scenario's met hoge orderfrequentie en diverse SKU-spreiding.
 
-Wat heeft de doelgroep van je onderzoek aan het resultaat? Op welke manier zorgt jouw bachelorproef voor een meerwaarde?
+De in de eerste fase ontwikkelde afstands- en tijdsestimator zal worden gevalideerd ten opzichte van exacte TSP-oplossingen of robuuste routingheuristieken. Op basis van eerdere modellen en structuur van het probleem verwachten we een correlatie van minstens 90\% met de echte routelengtes, waardoor deze estimator geschikt wordt geacht om opgenomen te worden in de doelfunctie van het batchingmodel.
 
-Hier beschrijf je wat je verwacht uit je onderzoek, met de motivatie waarom. Het is \textbf{niet} erg indien uit je onderzoek andere resultaten en conclusies vloeien dan dat je hier beschrijft: het is dan juist interessant om te onderzoeken waarom jouw hypothesen niet overeenkomen met de resultaten.
+Voor het optimalisatiegedeelte in fase twee wordt gemikt op een MIP-oplossing met een optimaliteitskloof (MIP-gap (relatief verschil tussen upper en lower bound)) onder de 5\%, berekend op basis van het verschil tussen upper en lower bound, binnen een maximale runtime van 15 minuten. Deze runtime maakt de methode geschikt voor praktische scenariovergelijking in operationele planningsomgevingen. 
 
+Daarnaast zal via een grafische elbow-analyse de trade-off tussen oplostijd en oplossingkwaliteit worden gevisualiseerd, wat toelaat om bij gebruik in de praktijk een geschikte afweging te maken tussen snelheid en nauwkeurigheid. Deze visualisatie dient als tool voor beslissingsondersteuning bij het configureren van solverparameters of het selecteren van batchgroottes.
+
+De concrete meerwaarde voor Optioryx ligt in de mogelijkheid om sneller alternatieve magazijnconfiguraties en orderverzamelstrategieën te vergelijken. Dankzij de opdeling in een offline kalibratiefase en een efficiënte optimalisatiefase kunnen experimenten en what-if-analyses veel sneller worden uitgevoerd. Dit biedt logistieke ingenieurs de mogelijkheid om op schaal robuustere beslissingen te nemen, ondersteund door reproduceerbare en meetbare optimalisatieresultaten. Het onderzoek kadert dan ook binnen het bredere streven naar data-gedreven logistiek en evidence-based planningsondersteuning.

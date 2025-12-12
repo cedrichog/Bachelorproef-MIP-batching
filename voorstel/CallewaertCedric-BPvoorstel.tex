@@ -20,14 +20,14 @@
 % \course{Bachelor thesis}
 % \assignmenttype{Research proposal}
 
-\academicyear{2022-2023} % TODO: pas het academiejaar aan
+\academicyear{2025-2026} % TODO: pas het academiejaar aan
 
 % TODO: Werktitel
-\title{Vul hier de voorgestelde titel van je onderzoek in}
+\title{Een tweefasige benadering voor het voorspellen en verminderen van loopafstanden bij orderpicken}
 
 % TODO: Studentnaam en emailadres invullen
-\author{Ernst Aarden}
-\email{ernst.aarden@student.hogent.be}
+\author{Cédric Callewaert}
+\email{cedric.callewaert2@student.hogent.be}
 
 % TODO: Medestudent
 % Gaat het om een bachelorproef in samenwerking met een student in een andere
@@ -36,7 +36,7 @@
 % \email{yasmine.alaoui@student.hogent.be}
 
 % TODO: Geef de co-promotor op
-\supervisor[Co-promotor]{S. Beekman (Synalco, \href{mailto:sigrid.beekman@synalco.be}{sigrid.beekman@synalco.be})}
+\supervisor[Co-promotor]{G. Vandewiele (Optioryx, \href{mailto:gilles.vandewiele@optioryx.com}{gilles.vandewiele@optioryx.com})}
 
 % Binnen welke specialisatierichting uit 3TI situeert dit onderzoek zich?
 % Kies uit deze lijst:
@@ -49,14 +49,19 @@
 % - Als het onderzoek niet past binnen een van deze domeinen specifieer je deze
 %   zelf
 %
-\specialisation{Mobile \& Enterprise development}
-\keywords{Scheme, World Wide Web, $\lambda$-calculus}
+\specialisation{AI \& Data Engineering}
+\keywords{Orderpicking, order batching, picker routing, Mixed Integer Programming}
 
 \begin{document}
 
 \begin{abstract}
-  Hier schrijf je de samenvatting van je voorstel, als een doorlopende tekst van één paragraaf. Let op: dit is geen inleiding, maar een samenvattende tekst van heel je voorstel met inleiding (voorstelling, kaderen thema), probleemstelling en centrale onderzoeksvraag, onderzoeksdoelstelling (wat zie je als het concrete resultaat van je bachelorproef?), voorgestelde methodologie, verwachte resultaten en meerwaarde van dit onderzoek (wat heeft de doelgroep aan het resultaat?).
-\end{abstract}
+Orderpicken is verantwoordelijk voor een aanzienlijk deel van de operationele kosten in magazijnen, met loopafstanden als primaire kostendrijver. 
+Bij Optioryx wordt momenteel gebruikgemaakt van eenvoudige batchingregels, die leiden tot inefficiënte routes. Deze bachelorproef onderzoekt in hoeverre een tweefasige \textit{Mixed Integer Programming} (MIP)-benadering, met een gekalibreerde afstands- en tijdsestimator in combinatie met een batching-MIP, de totale loopafstand kan reduceren in een gesimuleerd magazijnscenario. 
+In fase 1 wordt een \textit{distance estimator} ontworpen via MIP, die de verwachte routelengte voorspelt. 
+In fase 2 wordt een batching-MIP geoptimaliseerd met behulp van deze estimator. 
+Het doel is een reproduceerbare evaluatie van deze aanpak, met als doelgroep de optimalisatieteams van Optioryx en soortgelijke bedrijven. 
+Verwacht wordt dat de aanpak significante reducties in afstand oplevert met aanvaardbare runtimes en een heldere trade-off tussen kwaliteit en tijd. 
+De meerwaarde ligt in betere planningsbeslissingen binnen magazijnomgevingen.\end{abstract}
 
 \tableofcontents
 
