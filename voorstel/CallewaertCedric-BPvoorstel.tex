@@ -55,19 +55,23 @@
 \begin{document}
 
 \begin{abstract}
-Orderpicken is verantwoordelijk voor een aanzienlijk deel van de operationele kosten in magazijnen, met loopafstanden als primaire kostendrijver. 
-Bij Optioryx wordt momenteel gebruikgemaakt van eenvoudige batchingregels, die leiden tot inefficiënte routes. Deze bachelorproef onderzoekt in hoeverre een tweefasige \textit{Mixed Integer Programming} (MIP)-benadering, met een gekalibreerde afstands- en tijdsestimator in combinatie met een batching-MIP, de totale loopafstand kan reduceren in een gesimuleerd magazijnscenario. 
-In fase 1 wordt een \textit{distance estimator} ontworpen via MIP, die de verwachte routelengte voorspelt. 
-In fase 2 wordt een batching-MIP geoptimaliseerd met behulp van deze estimator. 
-Het doel is een reproduceerbare evaluatie van deze aanpak, met als doelgroep de optimalisatieteams van Optioryx en soortgelijke bedrijven. 
-Verwacht wordt dat de aanpak significante reducties in afstand oplevert met aanvaardbare runtimes en een heldere trade-off tussen kwaliteit en tijd. 
-De meerwaarde ligt in betere planningsbeslissingen binnen magazijnomgevingen.\end{abstract}
+Orderpicken vormt een belangrijke kostenfactor in manuele magazijnen, waarbij loopafstanden de dominante kostendrijver zijn. 
+In praktijkcontexten, zoals bij Optioryx, worden orderbatchingbeslissingen vaak genomen zonder expliciet rekening te houden met de effectieve pickroute, wat kan leiden tot inefficiënte verplaatsingen en beperkte schaalbaarheid bij toenemende ordervolumes.
+Deze bachelorproef onderzoekt in welke mate het expliciet meenemen van route-afstandsinschatting bij orderbatching kan bijdragen tot een reductie van de totale loopafstand, rekening houdend met computationele beperkingen. 
+Hiervoor wordt een tweefasige aanpak gehanteerd waarbij exacte optimalisatie wordt ingezet als benchmark voor kleinere probleeminstanties, en benaderende methoden worden geëvalueerd op hun praktische inzetbaarheid voor grotere scenario’s.
+De voorgestelde aanpak wordt geëvalueerd in gesimuleerde magazijnscenario’s gebaseerd op realistische layouts en orderprofielen, met aandacht voor oplossingskwaliteit, rekentijd en robuustheid. 
+De resultaten bieden inzicht in de trade-off tussen optimaliteit en haalbaarheid, en tonen aan hoe afstandsinformatie op een gecontroleerde manier kan worden geïntegreerd in batchingbeslissingen binnen operationele orderpickingomgevingen.
+De voorgestelde aanpak wordt verwacht te leiden tot een verbetering in totale loopafstand en picking time ten opzichte van gangbare baseline batchingmethoden, met behoud van computationele haalbaarheid.
+\end{abstract}
+
 
 \tableofcontents
 
 % De hoofdtekst van het voorstel zit in een apart bestand, zodat het makkelijk
 % kan opgenomen worden in de bijlagen van de bachelorproef zelf.
-\input{voorstel-inhoud}
+\input{voorstel-inhoud.tex}
+
+\clearpage
 
 \printbibliography[heading=bibintoc]
 
