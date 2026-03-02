@@ -1,0 +1,17 @@
+\chapter{Heuristische batching met afstandsschatting}
+
+\section{Heuristische kern}
+
+Voor grotere instanties wordt batching opgelost met een iteratieve verbeteringsmethode.
+
+Als inspiratie wordt de ALNS/TS familie gebruikt \autocite{Zulj2018}.
+
+De implementatie omvat een set destroy en repair operatoren, gevolgd door acceptatieregels en intensificatie.
+
+\subsection{Afstandsevaluatie}
+
+Een centrale bottleneck in batching-heuristieken is dat elke kandidaatbatch een route-evaluatie vereist. Zoals aangetoond in de literatuur, maakt het expliciet opnemen van routing in batching de zoekruimte aanzienlijk zwaarder \autocite{ValleBeasley2020}.
+
+Daarom wordt een afstandsschatter ingezet als surrogaat-evaluator. Deze benadert de totale route-afstand zonder telkens een volledige routingoptimalisatie uit te voeren. Surrogaatbenaderingen worden in combinatorische optimalisatie gebruikt om dure evaluaties te reduceren, mits periodieke exacte correctie \autocite{Jin2011}.
+
+Tijdens de heuristische zoektocht wordt de afstandsschatter gebruikt om kandidaatbatches snel te rangschikken. Enkel geselecteerde oplossingen worden exact geëvalueerd via een consistente routingprocedure op de magazijngraaf. De kwaliteit van de afstandsschatter wordt gemeten via de afstandsgap ten opzichte van een exacte benchmark.

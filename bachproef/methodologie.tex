@@ -25,6 +25,16 @@
 %%
 %% Maak voor elke fase (behalve het literatuuronderzoek) een NIEUW HOOFDSTUK aan
 %% en geef het een gepaste titel.
+\section{Onderzoeksopzet in grote lijnen}
 
-\lipsum[21-25]
+De studie is opgevat als een empirisch-computationeel onderzoek met drie nauw gekoppelde componenten:
 
+De nadruk ligt op (a) reproduceerbaarheid, (b) transparantie in aannames en (c) toetsbare vergelijkingen.
+Dat betekent dat alle experimenten worden uitgevoerd met vaste random seeds, dat parameterkeuzes worden gelogd, en dat resultaten systematisch worden opgeslagen.
+Reproduceerbaarheid is essentieel om verschillen tussen methoden statistisch onderbouwd te kunnen interpreteren.
+
+\begin{enumerate}
+  \item \textbf{Benchmarking (exact):} een MIP-model dat geïntegreerde batching en routing oplost voor kleine tot middelgrote instanties, met als doel een referentie te geven voor oplossingskwaliteit.
+  \item \textbf{Schaalbare optimalisatie (heuristisch):} een metaheuristische batchingaanpak die grote instanties kan behandelen binnen praktische tijdslimieten.
+  \item \textbf{Surrogaat-evaluatie (afstandsschatter):} een computationeel lichte benadering van route-afstand die wordt ingezet binnen de heuristische zoekprocedure om kandidaatbatches efficiënt te rangschikken.
+\end{enumerate}

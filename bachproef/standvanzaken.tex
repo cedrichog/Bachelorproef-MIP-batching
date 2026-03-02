@@ -7,45 +7,105 @@
 
 % Pas na deze inleidende paragraaf komt de eerste sectiehoofding.
 
-Dit hoofdstuk bevat je literatuurstudie. De inhoud gaat verder op de inleiding, maar zal het onderwerp van de bachelorproef *diepgaand* uitspitten. De bedoeling is dat de lezer na lezing van dit hoofdstuk helemaal op de hoogte is van de huidige stand van zaken (state-of-the-art) in het onderzoeksdomein. Iemand die niet vertrouwd is met het onderwerp, weet nu voldoende om de rest van het verhaal te kunnen volgen, zonder dat die er nog andere informatie moet over opzoeken \autocite{Pollefliet2011}.
+% Dit hoofdstuk bevat je literatuurstudie. De inhoud gaat verder op de inleiding, maar zal het onderwerp van de bachelorproef *diepgaand* uitspitten. De bedoeling is dat de lezer na lezing van dit hoofdstuk helemaal op de hoogte is van de huidige stand van zaken (state-of-the-art) in het onderzoeksdomein. Iemand die niet vertrouwd is met het onderwerp, weet nu voldoende om de rest van het verhaal te kunnen volgen, zonder dat die er nog andere informatie moet over opzoeken \autocite{Pollefliet2011}.
 
-Je verwijst bij elke bewering die je doet, vakterm die je introduceert, enz.\ naar je bronnen. In \LaTeX{} kan dat met het commando \texttt{$\backslash${textcite\{\}}} of \texttt{$\backslash${autocite\{\}}}. Als argument van het commando geef je de ``sleutel'' van een ``record'' in een bibliografische databank in het Bib\LaTeX{}-formaat (een tekstbestand). Als je expliciet naar de auteur verwijst in de zin (narratieve referentie), gebruik je \texttt{$\backslash${}textcite\{\}}. Soms is de auteursnaam niet expliciet een onderdeel van de zin, dan gebruik je \texttt{$\backslash${}autocite\{\}} (referentie tussen haakjes). Dit gebruik je bv.~bij een citaat, of om in het bijschrift van een overgenomen afbeelding, broncode, tabel, enz. te verwijzen naar de bron. In de volgende paragraaf een voorbeeld van elk.
+% Je verwijst bij elke bewering die je doet, vakterm die je introduceert, enz.\ naar je bronnen. In \LaTeX{} kan dat met het commando \texttt{$\backslash${textcite\{\}}} of \texttt{$\backslash${autocite\{\}}}. Als argument van het commando geef je de ``sleutel'' van een ``record'' in een bibliografische databank in het Bib\LaTeX{}-formaat (een tekstbestand). Als je expliciet naar de auteur verwijst in de zin (narratieve referentie), gebruik je \texttt{$\backslash${}textcite\{\}}. Soms is de auteursnaam niet expliciet een onderdeel van de zin, dan gebruik je \texttt{$\backslash${}autocite\{\}} (referentie tussen haakjes). Dit gebruik je bv.~bij een citaat, of om in het bijschrift van een overgenomen afbeelding, broncode, tabel, enz. te verwijzen naar de bron. In de volgende paragraaf een voorbeeld van elk.
 
-\textcite{Knuth1998} schreef een van de standaardwerken over sorteer- en zoekalgoritmen. Experten zijn het erover eens dat cloud computing een interessante opportuniteit vormen, zowel voor gebruikers als voor dienstverleners op vlak van informatietechnologie~\autocite{Creeger2009}.
+% \textcite{Knuth1998} schreef een van de standaardwerken over sorteer- en zoekalgoritmen. Experten zijn het erover eens dat cloud computing een interessante opportuniteit vormen, zowel voor gebruikers als voor dienstverleners op vlak van informatietechnologie~\autocite{Creeger2009}.
 
-Let er ook op: het \texttt{cite}-commando voor de punt, dus binnen de zin. Je verwijst meteen naar een bron in de eerste zin die erop gebaseerd is, dus niet pas op het einde van een paragraaf.
+% Let er ook op: het \texttt{cite}-commando voor de punt, dus binnen de zin. Je verwijst meteen naar een bron in de eerste zin die erop gebaseerd is, dus niet pas op het einde van een paragraaf.
 
-\begin{figure}
-  \centering
-  \includegraphics[width=0.8\textwidth]{grail.jpg}
-  \caption[Voorbeeld figuur.]{\label{fig:grail}Voorbeeld van invoegen van een figuur. Zorg altijd voor een uitgebreid bijschrift dat de figuur volledig beschrijft zonder in de tekst te moeten gaan zoeken. Vergeet ook je bronvermelding niet!}
-\end{figure}
+% \begin{figure}
+%   \centering
+%   \includegraphics[width=0.8\textwidth]{grail.jpg}
+%   \caption[Voorbeeld figuur.]{\label{fig:grail}Voorbeeld van invoegen van een figuur. Zorg altijd voor een uitgebreid bijschrift dat de figuur volledig beschrijft zonder in de tekst te moeten gaan zoeken. Vergeet ook je bronvermelding niet!}
+% \end{figure}
 
-\begin{listing}
-  \begin{minted}{python}
-    import pandas as pd
-    import seaborn as sns
+% \begin{listing}
+%   \begin{minted}{python}
+%     import pandas as pd
+%     import seaborn as sns
 
-    penguins = sns.load_dataset('penguins')
-    sns.relplot(data=penguins, x="flipper_length_mm", y="bill_length_mm", hue="species")
-  \end{minted}
-  \caption[Voorbeeld codefragment]{Voorbeeld van het invoegen van een codefragment.}
-\end{listing}
+%     penguins = sns.load_dataset('penguins')
+%     sns.relplot(data=penguins, x="flipper_length_mm", y="bill_length_mm", hue="species")
+%   \end{minted}
+%   \caption[Voorbeeld codefragment]{Voorbeeld van het invoegen van een codefragment.}
+% \end{listing}
 
-\lipsum[7-20]
+% \lipsum[7-20]
 
-\begin{table}
-  \centering
-  \begin{tabular}{lcr}
-    \toprule
-    \textbf{Kolom 1} & \textbf{Kolom 2} & \textbf{Kolom 3} \\
-    $\alpha$         & $\beta$          & $\gamma$         \\
-    \midrule
-    A                & 10.230           & a                \\
-    B                & 45.678           & b                \\
-    C                & 99.987           & c                \\
-    \bottomrule
-  \end{tabular}
-  \caption[Voorbeeld tabel]{\label{tab:example}Voorbeeld van een tabel.}
-\end{table}
+% \begin{table}
+%   \centering
+%   \begin{tabular}{lcr}
+%     \toprule
+%     \textbf{Kolom 1} & \textbf{Kolom 2} & \textbf{Kolom 3} \\
+%     $\alpha$         & $\beta$          & $\gamma$         \\
+%     \midrule
+%     A                & 10.230           & a                \\
+%     B                & 45.678           & b                \\
+%     C                & 99.987           & c                \\
+%     \bottomrule
+%   \end{tabular}
+%   \caption[Voorbeeld tabel]{\label{tab:example}Voorbeeld van een tabel.}
+% \end{table}
 
+\section{Orderpicking als verzameling van planningsproblemen}
+Orderpicking wordt in de literatuur consequent beschreven als een proces waarin meerdere ontwerp- en planningsbeslissingen elkaar beïnvloeden. In manuele picker-to-parts systemen gaat het onder meer over layout, opslagbeleid, routing, batching en toewijzing van werk aan pickers \textcite{DeKoster2007}. Voor deze bachelorproef zijn vooral batching en routing relevant: batching bepaalt welke orders samen gepickt worden, routing bepaalt in welke volgorde en via welke paden de resulterende locaties bezocht worden. Die twee beslissingen zijn niet onafhankelijk. Een andere batching kan dezelfde set orders omzetten in een totaal andere set te bezoeken locaties per tour, met dus ook andere routekosten \autocite{Pardo2024}.
+
+Dat routing een logische focus is, is ook terug te zien in reviews. In hun systematische review tonen \textcite{Massae2020} dat routingbeleid in magazijnen een grote invloed heeft op verplaatsingscomponenten, die in manuele systemen vaak dominant zijn. De keerzijde is dat afstand en reistijd in studies niet altijd op dezelfde manier worden gemeten. Sommige werken nemen een vaste routingpolicy aan, andere schatten afstand via een proxy, en weer andere proberen een (bij benadering) optimale route te construeren \autocite{Massae2020}. Voor deze bachelorproef is dat methodologisch belangrijk: als batching gestuurd wordt door een afstandsmaat die de werkelijke gangstructuur onvoldoende weerspiegelt, kan de heuristiek systematisch de verkeerde richting uit gaan.
+
+Een bijkomende complicatie is dat veel onderzoek vertrekt van gestileerde layouts (bijvoorbeeld parallelle gangen met één of meerdere cross-aisles). In praktijk komen varianten voor zoals dode gangen, verboden zones, meerdere depots of one-way regels. Dit verandert de afstandsstructuur en ook de geschiktheid van bepaalde routingpolicies. Daarom wordt de layout in deze bachelorproef niet als abstracte matrix behandeld, maar als een expliciete graaf, zodat shortest-path afstanden binnen de feitelijke gangstructuur berekend kunnen worden. Dat sluit aan bij de bredere boodschap uit integratiereviews: zodra men combinaties van problemen onderzoekt, wordt het cruciaal om assumpties expliciet te maken en consistent te modelleren \autocite{VanGils2018}.
+
+\section{Order batching en de nood aan expliciete afstandsinformatie}
+Order batching kan opgevat worden als het groeperen van ontvangen orders in batches voordat het pickingproces start \autocite{Pardo2024}. In veel warehouses is batching aantrekkelijk omdat het toelaat om overlappende looptrajecten te bundelen en het aantal tours te beperken. Tegelijk introduceert batching een klassiek combinatorisch spanningsveld: orders die op papier goed lijken samen te passen (bijvoorbeeld omdat ze gelijkaardige SKU-types hebben) kunnen ruimtelijk net verspreid liggen, waardoor de route langer wordt. Voor batching is het dus niet voldoende om “gelijke orders” te combineren; men moet vooral begrijpen wat de combinatie doet met de resulterende routekosten.
+
+In de literatuur is dit spanningsveld expliciet gemaakt. \textcite{ValleBeasley2020} formuleren order batching met travel distance als expliciete doelstelling en tonen aan dat een exacte route-evaluatie binnen een zoekprocedure computationeel zwaar kan zijn. Zodra routekosten rechtstreeks in de objective worden opgenomen, induceert elke kandidaatbatch in essentie een routingprobleem, wat de complexiteit sterk verhoogt. Dit verklaart waarom veel batchingstudies de route-evaluatie vereenvoudigen of benaderen: het exact berekenen van de route voor elke kandidaatbatch in een metaheuristische zoeklus is vaak te duur, waardoor afstandsapproximationen of surrogaten worden ingezet.
+
+Daaruit volgen in grote lijnen twee strategieën die in de literatuur duidelijk worden onderscheiden. Een eerste strategie is selectie: slechts een beperkt aantal veelbelovende kandidaatoplossingen wordt exact geëvalueerd, terwijl de overige oplossingen met een snellere proxy worden vergeleken. Een tweede strategie is substitutie: de routekostfunctie zelf wordt benaderd via een surrogate of approximation. De aanpak van \textcite{ValleBeasley2020} past in die tweede categorie. Zij ontwikkelen een afstandsapproximation die specifiek ontworpen is om batching te sturen zonder telkens een volledige routeconstructie te moeten uitvoeren. Methodologisch illustreert dit hoe schaalbaarheid mogelijk wordt wanneer een heuristiek veel moves kan evalueren, mits de evaluator voldoende goedkoop en tegelijk voldoende informatief is.
+
+Belangrijk is dat “proxy-afstand” niet automatisch gelijk staat aan een bruikbare proxy. \textcite{Massae2020} tonen aan dat routingresultaten gevoelig zijn voor layoutkenmerken en routingpolicy. Indien een proxy impliciet een Manhattan-structuur veronderstelt terwijl de werkelijke gangstructuur uitzonderingen bevat, kan dit leiden tot systematische onderschatting of overschatting van de werkelijke route-afstand. Voor het hier onderzochte probleem is dit een kernpunt: de waarde van een routing-aware batchingmethode hangt rechtstreeks af van de kwaliteit van de evaluatie van route-afstand.
+
+\section{Routing in manuele magazijnen en layoutafhankelijkheid}
+Routingproblemen in magazijnen zijn sterk layoutafhankelijk. Klassieke resultaten tonen dat voor specifieke lay-outs zelfs optimale routes efficiënt berekend kunnen worden. \textcite{Ratliff1983} beschrijven een oplosbaar geval voor een rechthoekige magazijnlayout met crossovers enkel aan de uiteinden van gangen. Dit type resultaat is relevant omdat het twee dingen duidelijk maakt. Ten eerste: routing is niet altijd “hopeloos duur” als de structuur beperkt is. Ten tweede: de efficiëntie is afhankelijk van sterke structurele assumpties. In reële omgevingen met extra doorgangen, meerdere cross-aisles of afwijkende blokstructuren verdwijnt die tractabiliteit.
+
+Net daarom is onderzoek naar meer complexe gangstructuren relevant. \textcite{RoodbergenDeKoster2001} bespreken routingmethoden voor magazijnen met meerdere cross-aisles en tonen hoe extra verbindingen de keuze van routes en de prestaties van policies beïnvloeden. Dit ondersteunt de keuze om afstanden niet te modelleren via één uniforme formule, maar via kortste paden in een graaf die de werkelijke gangstructuur representeert. Voor batching impliceert dit dat de evaluatiefunctie rekening moet houden met hoe de layout beweging mogelijk maakt of beperkt.
+
+De systematische review van \textcite{Massae2020} is hier opnieuw relevant als methodologisch kader. Zij maken duidelijk dat routingpolicies en evaluatiematen uiteenlopen, en dat onderzoek vaak kiest voor eenvoud om computationeel haalbaar te blijven. De implicatie voor dit onderzoek is dat expliciet moet worden vastgelegd welke afstandsmaat wordt gehanteerd (bijvoorbeeld shortest-path afstand op de magazijngraaf) en waarom deze in de gegeven context een verdedigbare proxy is voor picktijd. Zonder dergelijke explicitering ontstaat het risico dat batchingresultaten moeilijk te interpreteren zijn of te sterk afhangen van een evaluator die onvoldoende aansluit bij de operationele realiteit.
+
+\section{Geïntegreerde optimalisatie en MIP als benchmark}
+Integratiereviews tonen dat combinaties van planningproblemen essentieel zijn om orderpicking efficiënt te beheren, maar dat veel literatuur problemen nog steeds afzonderlijk oplost \autocite{VanGils2018}. In realistische settings wordt batching bovendien vaak meerdere keren per dag uitgevoerd, onder servicevoorwaarden zoals due times of cut-offs. Dat maakt integratie met routing en soms ook picker scheduling inhoudelijk relevant \autocite{VanGils2019}.
+
+Tegelijk is het niet realistisch om een geïntegreerde exacte methode als primaire operationele oplossing te positioneren bij realistische ordervolumes. Exacte modellen blijven vooral waardevol als referentie of benchmark. \textcite{Hedayati2024} illustreren dit door mixed-integer formuleringen voor joint batching en routing te ontwikkelen en te testen op kleine tot middelgrote instanties. Het methodologische belang van hun bijdrage ligt niet in de specifieke modelvariant, maar in de onderliggende boodschap: MIP laat toe om harde constraints expliciet te modelleren en, waar oplosbaar, oplossingen te vergelijken met (quasi-)optimale referenties.
+
+Ook \autocite{Li2017} formuleren joint batching en routing als integer programming in een online retailcontext. Dergelijke modellen ondersteunen de methodologische keuze om exacte optimalisatie in te zetten als benchmark voor kleinere probleeminstanties \autocite{Li2017}. Ze tonen aan waarom exacte modellen op grote schaal computationeel moeilijk schaalbaar zijn, terwijl ze op beperkte instanties toelaten om de kwaliteitsafstand van heuristieken objectief te kwantificeren. Dit is academisch sterker dan louter relatieve vergelijkingen tussen heuristieken onderling, omdat dan onduidelijk blijft hoe ver oplossingen zich nog van het optimum bevinden.
+
+Een bijkomend argument voor integratie komt uit praktijkgerichte integratiestudies. \textcite{VanGils2019} tonen in een real-life spare parts warehouse dat het expliciet meenemen van due times en pickerbeschikbaarheid in een geïntegreerd model leidt tot betere operationele plannen. Dit illustreert dat minimale loopafstand niet de enige relevante prestatiemaat is in realistische magazijnomgevingen. Wanneer afstand als primaire proxy wordt gehanteerd, moet daarom expliciet worden gemaakt onder welke aannames deze proxy geen negatieve impact heeft op service-gerelateerde doelstellingen.
+
+\section{Metaheuristieken en schaalbaarheid}
+Omdat het order-batching probleem combinatorisch is en slecht schaalt in exacte formuleringen, is er een grote traditie van (meta)heuristieken. \textcite{Zulj2018} ontwikkelen een hybride methode op basis van adaptive large neighborhood search (ALNS) en tabu search voor het order-batching probleem. Conceptueel is dit relevant omdat ALNS grote herstructureringen van een oplossing toelaat via destroy- en repair-stappen, terwijl tabu search helpt om niet telkens in dezelfde lokale patronen terug te vallen.
+
+Binnen schaalbare batchingheuristieken is vooral de rol van de evaluatiefunctie cruciaal \autocite{ValleBeasley2020}. In metaheuristieken worden veel kandidaatmoves geëvalueerd. Als route-evaluatie te duur is, wordt de zoekstrategie traag. Als route-evaluatie te grof is, wordt de zoekstrategie slecht gestuurd. \textcite{ValleBeasley2020} sluiten precies op dit punt aan door een distance approximation te ontwerpen die het aantal dure routeconstructies kan verminderen. Daarmee wordt het expliciet dat snelle evaluatie geen randdetail is, maar een structurele voorwaarde om schaalbare batchingheuristieken te laten werken.
+
+Recente casegerichte bijdragen, zoals \textcite{Gorener2025}, onderstrepen bovendien dat layoutcomplexiteit (bijvoorbeeld multi-block structuren) bijkomende uitdagingen introduceert. Dit versterkt de motivatie om afstand niet te fixeren via een te beperkte policy-aanname, maar om de evaluator te koppelen aan de werkelijke graafstructuur. Praktisch impliceert dit dat een heuristiek ofwel werkt met exact berekende graafafstanden, ofwel met een computationeel lichte benadering die deze afstanden voldoende accuraat representeert.
+
+\subsection{Surrogaatbenaderingen in combinatorische optimalisatie}
+
+In veel combinatorische optimalisatieproblemen vormt de evaluatie van de doelfunctie een belangrijke computationele bottleneck. Wanneer elke kandidaatoplossing een duur subprobleem vereist, kan dit de schaalbaarheid van een zoekprocedure sterk beperken. In de literatuur worden daarom surrogaatbenaderingen gebruikt waarbij een goedkopere benadering van de doelfunctie wordt ingezet om kandidaatoplossingen te rangschikken \autocite{Jin2011}.
+
+In de context van orderbatching is route-evaluatie bijzonder kostelijk, aangezien elke kandidaatbatch impliciet een routingprobleem induceert \autocite{ValleBeasley2020}. Exacte evaluatie in elke iteratie van een metaheuristiek is daarom vaak niet haalbaar.
+
+Een surrogaat-evaluator kan worden gebruikt om kandidaatoplossingen relatief te vergelijken, waarna geselecteerde oplossingen exact worden doorgerekend. De kwaliteit van dergelijke benaderingen wordt geëvalueerd via hun impact op de uiteindelijke oplossingskwaliteit en de afstandsgap ten opzichte van een benchmark \autocite{Hedayati2024}.
+
+Deze benadering sluit aan bij het spanningsveld tussen evaluatienauwkeurigheid en rekentijd dat in Sectie 2.2 werd besproken.
+
+\section{Beperkte dynamiek: van statisch naar rolling horizon}
+Veel klassieke batching- en routingstudies veronderstellen impliciet een volledig gekende set orders. In realistische settings is er orderinstroom doorheen de tijd en zijn er cut-offs die batchvorming beïnvloeden. \textcite{Boysen2019} plaatsen dit in een bredere e-commerce context waarin orders vaker klein en tijdskritisch zijn, wat de planning minder statisch maakt. \textcite{DauodWon2022} gaan nog verder en beschrijven een framework voor real-time order picking planning waarin batches en routes dynamisch worden aangepast bij urgente orders of verstoringen.
+
+Volledige real-time replanning valt buiten de scope van deze bachelorproef, maar de literatuur motiveert dat een beperkte dynamische toets zinvol is. Daarom wordt een rolling-horizon evaluatie voorzien: orders worden op basis van aankomsttijd gegroepeerd in waves, waarna batching periodiek wordt herberekend. Het doel is niet om een dynamische planner te bouwen, maar om na te gaan of de methode robuust blijft wanneer de orderpool per beslissingsmoment beperkt is. In zo’n setting kunnen heuristieken die in een grote statische pool goed clusteren, minder goed presteren omdat ze voortdurend restorders overhouden die ruimtelijk ongunstig zijn. Dit is precies het type effect dat via een rolling-horizon simulatie zichtbaar kan worden gemaakt.
+
+\section{Synthese en positionering}
+De literatuur ondersteunt drie centrale spanningsvelden die rechtstreeks aansluiten op de onderzoeksvraag.
+
+Ten eerste is er de spanning tussen integratie en schaalbaarheid. Geïntegreerde modellen maken de koppeling tussen batching en routing expliciet en zijn sterk als referentie, maar schalen beperkt \autocite{Li2017,Hedayati2024,VanGils2019}. Ten tweede is er de spanning tussen evaluatienauwkeurigheid en rekentijd. Exacte route-evaluatie is informatief maar duur, waardoor approximations en surrogaten aantrekkelijk worden \autocite{ValleBeasley2020,Jin2011}. Ten derde is er de spanning tussen efficiëntie en service. Praktijkgerichte integratiestudies tonen dat het negeren van due times of operationele beperkingen leidt tot plannen die op afstand goed lijken, maar operationeel zwakker zijn \autocite{VanGils2019,Boysen2019}.
+
+Deze bachelorproef positioneert zich binnen die spanningsvelden als volgt. MIP wordt gebruikt als benchmark waar de probleemgrootte dit toelaat, om oplossingskwaliteit objectief te kunnen vergelijken \autocite{Hedayati2024}. Voor grotere instanties wordt een schaalbare batchingheuristiek ingezet, waarvan de evaluatiefunctie expliciet wordt verrijkt met een computationeel lichte afstandsschatter die fungeert als surrogaat voor routekosten, zodat dure exacte route-evaluaties beperkt kunnen worden zonder de koppeling met routing volledig te verliezen \autocite{ValleBeasley2020,Jin2011}.

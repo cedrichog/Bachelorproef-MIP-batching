@@ -1,0 +1,13 @@
+\section{Afstandsschatter}
+
+\subsection{Doel en rol binnen de optimalisatie}
+
+De afstandsschatter fungeert als een computationeel lichte evaluator binnen de heuristische batchingprocedure. Het doel is om kandidaatbatches snel onderling te kunnen vergelijken zonder telkens een volledige routingberekening uit te voeren. Het gebruik van dergelijke surrogaten wordt ondersteund door literatuur over surrogate-assisted optimization \autocite{Jin2011}.
+
+\subsection{Constructie van de afstandsschatter}
+
+De afstandsschatter is gebaseerd op structurele batchkenmerken die rechtstreeks uit de magazijngraaf kunnen worden afgeleid. Routing in magazijnen is sterk layoutafhankelijk \autocite{RoodbergenDeKoster2001,DeKoster2007}, waardoor kenmerken zoals gangspreiding en depotafstand informatief zijn voor totale routekost.
+
+\subsection{Evaluatie van de benadering}
+
+De kwaliteit van de afstandsschatter wordt niet uitgedrukt via een voorspellingsmaat, maar via de afwijking ten opzichte van een exacte benchmark. Exacte modellen worden in de literatuur primair ingezet als referentie voor oplossingskwaliteit, niet als schaalbare operationele oplossing \autocite{Hedayati2024,Li2017}.

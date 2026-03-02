@@ -21,7 +21,7 @@
 %% \usepackage[chapter]{minted}
 %% If you compile with the make_thesis.{bat,sh} script, use the following
 %% import instead:
-\usepackage[chapter,outputdir=../output]{minted}
+\usepackage{minted}
 \usemintedstyle{solarized-light}
 
 %% Formatting for minted environments.
@@ -49,11 +49,11 @@
 
 %%---------- Document metadata -------------------------------------------------
 % TODO: Replace this with your own information
-\author{Ernst Aarden}
-\supervisor{Dhr. F. Van Houte}
-\cosupervisor{Mevr. S. Beeckman}
-\title[Optionele ondertitel]%
-    {Titel van de bachelorproef}
+\author{Cédric Callewaert}
+\supervisor{Dhr. S. De Ghessele}
+\cosupervisor{Dhr. G. Vandewiele}
+\title[]%
+    {Een tweefasige benadering voor het inschatten en verminderen van loopafstanden bij orderpicken.}
 \academicyear{\advance\year by -1 \the\year--\advance\year by 1 \the\year}
 \examperiod{1}
 \degreesought{\IfLanguageName{dutch}{Professionele bachelor in de toegepaste informatica}{Bachelor of applied computer science}}
@@ -141,7 +141,11 @@
 %\input{...}
 %\input{...}
 %...
-
+\input{MIP}
+\input{Heuristisch}
+\input{MLI}
+\input{Rolling-Horizon}
+\input{Experiment}
 \input{conclusie}
 
 %---------- Bijlagen -----------------------------------------------------------
@@ -156,7 +160,14 @@ Het onderwerp van deze bachelorproef is gebaseerd op een onderzoeksvoorstel dat 
 %\section*{Samenvatting}
 
 % Kopieer en plak hier de samenvatting (abstract) van je onderzoeksvoorstel.
-
+\chapter*{Abstract}
+Orderpicken vormt een belangrijke kostenfactor in manuele magazijnen, waarbij loopafstanden de dominante kostendrijver zijn. 
+In praktijkcontexten, zoals bij Optioryx, worden orderbatchingbeslissingen vaak genomen zonder expliciet rekening te houden met de effectieve pickroute, wat kan leiden tot inefficiënte verplaatsingen en beperkte schaalbaarheid bij toenemende ordervolumes.
+Deze bachelorproef onderzoekt in welke mate het expliciet meenemen van route-afstandsinschatting bij orderbatching kan bijdragen tot een reductie van de totale loopafstand, rekening houdend met computationele beperkingen. 
+Hiervoor wordt een tweefasige aanpak gehanteerd waarbij exacte optimalisatie wordt ingezet als benchmark voor kleinere probleeminstanties, en benaderende methoden worden geëvalueerd op hun praktische inzetbaarheid voor grotere scenario’s.
+De voorgestelde aanpak wordt geëvalueerd in gesimuleerde magazijnscenario’s gebaseerd op realistische layouts en orderprofielen, met aandacht voor oplossingskwaliteit, rekentijd en robuustheid. 
+De resultaten bieden inzicht in de trade-off tussen optimaliteit en haalbaarheid, en tonen aan hoe afstandsinformatie op een gecontroleerde manier kan worden geïntegreerd in batchingbeslissingen binnen operationele orderpickingomgevingen.
+De voorgestelde aanpak wordt verwacht te leiden tot een verbetering in totale loopafstand en picking time ten opzichte van gangbare baseline batchingmethoden, met behoud van computationele haalbaarheid.
 % Verwijzing naar het bestand met de inhoud van het onderzoeksvoorstel
 \input{../voorstel/voorstel-inhoud}
 

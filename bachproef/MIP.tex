@@ -1,0 +1,48 @@
+\chapter{Exacte benchmark via MIP}
+
+\section{Modelidee}
+
+In Fase 1 wordt een geïntegreerde formulering opgesteld die tegelijk beslist:
+(1) welke orders samen in een batch gaan, en
+(2) wat de route is om alle picklocaties van die batch te bezoeken.
+De doelstelling minimaliseert totale loopafstand, onder constraints zoals batchcapaciteit en routevaliditeit.
+
+\section{Formele componenten (compact)}
+
+Laat $O$ de set klantorders zijn en $B$ een set batches (met $|B|$ gelijk aan een bovengrens op het aantal benodigde batches).
+Laat $V$ de set relevante knopen zijn in de magazijngraaf, inclusief het depot $0 \in V$.
+Voor $i,j \in V$ is $d_{ij}$ de kortste-pad afstand in de layoutgraaf.
+Elke order $o \in O$ bevat een set pickknopen $P(o) \subseteq V$.
+
+Een typische geïntegreerde formulering gebruikt binaire variabelen:
+\begin{itemize}
+  \item $y_{ob}$: order $o$ wordt toegewezen aan batch $b$;
+  \item $x_{ijb}$: batch $b$ verplaatst zich rechtstreeks van knoop $i$ naar knoop $j$ in de route;
+  \item eventueel $z_{ib}$: knoop $i$ wordt bezocht in batch $b$.
+\end{itemize}
+
+De doelstelling kan dan compact worden geschreven als:
+\[
+\min \sum_{b \in B} \sum_{i \in V} \sum_{j \in V} d_{ij} \, x_{ijb}.
+\]
+
+Constraints omvatten minstens:
+(i) elke order exact één batch, $\sum_{b \in B} y_{ob} = 1$;
+(ii) batchcapaciteit, bijvoorbeeld $\sum_{o \in O} s_o y_{ob} \le C$;
+(iii) routevaliditeit via flowconservatie per batch en vertrek/terugkeer naar depot;
+(iv) subtour-eliminatie;
+(v) koppeling tussen toewijzing en bezoeken.
+
+\section{Motivatie}
+
+Exacte modellen zijn in de praktijk vaak te traag voor grote instanties, maar blijven waardevol als benchmark of referentie voor kleinere probleeminstanties \autocite{Hedayati2024, Li2017}.
+Deze fase maakt het mogelijk om de gap van benaderingen te kwantificeren.
+
+\section{Praktische aanpak}
+
+Om computationele haalbaarheid te bewaren, worden benchmark-instanties geconstrueerd door:
+(i) subsets van orders te samplen,
+(ii) complexiteit systematisch te variëren,
+(iii) de solver te laten stoppen na een tijdslimiet.
+
+Per instantie worden bijgehouden: beste oplossing, optimality gap en runtime.
