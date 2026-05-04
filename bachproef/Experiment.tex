@@ -1,23 +1,517 @@
 \chapter{Experimenteel design en evaluatie}
+\label{ch:experiment}
 
-\section{Scenario's}
+\section{Doel van de experimenten}
+Dit hoofdstuk beschrijft hoe de voorgestelde methoden experimenteel worden geëvalueerd. De centrale doelstelling is niet om één afzonderlijke test uit te voeren, maar om systematisch te onderzoeken welke rol elke methode speelt binnen de volledige onderzoeksopzet.
 
-Experimenten over:
-(a) instantiegrootte,
-(b) batchcapaciteit,
-(c) verschillende tijdsvensters.
+De thesis achter het experimenteel design is als volgt:
 
-\section{Baselines}
+\begin{quote}
+    Het MIP-model is waardevol als exacte benchmark op kleine statische waves, maar wordt computationeel minder praktisch wanneer de wavegrootte toeneemt. Daarom is een heuristische aanpak nodig voor schaalbare toepassing op middelgrote en grote waves. De afstandsschatter en de 2-batch repair worden daarbij gebruikt om de zoekprocedure efficiënter of robuuster te maken, zonder een globale optimaliteitsgarantie te claimen.
+\end{quote}
 
-(1) eenvoudige batchingheuristiek,
-(2) heuristiek met analytische afstandsproxy \autocite{ValleBeasley2020}.
+De experimenten beantwoorden vijf onderzoeksvragen:
+
+\begin{enumerate}
+    \item Hoe goed presteren eenvoudige batchingbaselines, zoals sequential, random en proximity batching?
+    \item Hoe dicht blijven de heuristische varianten bij de exacte MIP-benchmark op kleine waves?
+    \item Vanaf welke wavegrootte wordt het MIP-model niet langer bruikbaar als betrouwbare globale benchmark binnen het ingestelde rekenbudget?
+    \item Welke kwaliteitswinst en runtimekost veroorzaken de 2-batch repair en de snellere \texttt{two\_batch\_fast}-variant?
+    \item Blijft de heuristische aanpak computationeel beheersbaar op middelgrote en grote waves?
+\end{enumerate}
+
+Daarom wordt het experimenteel design opgebouwd rond vijf fasen:
+
+\begin{enumerate}
+    \item baseline-evaluatie;
+    \item validatie op kleine waves tegenover MIP;
+    \item limietanalyse van het MIP-model op middelgrote waves;
+    \item analyse van \texttt{two\_batch} en \texttt{two\_batch\_fast};
+    \item schaalbaarheidsanalyse op grote waves.
+\end{enumerate}
+
+Deze fasen vormen samen één evaluatiekader. De baseline-evaluatie geeft een eenvoudig operationeel referentiepunt. De validatie op kleine waves controleert of de heuristische varianten inhoudelijk betrouwbare oplossingen vinden wanneer een exacte MIP-benchmark beschikbaar is. De limietanalyse toont waar exacte optimalisatie haar praktische grens bereikt. De analyse van de 2-batch repair toont hoeveel kwaliteit wordt gewonnen of verloren door een snellere repairvariant te gebruiken. De schaalbaarheidsanalyse onderzoekt ten slotte of de heuristiek bruikbaar blijft wanneer de probleemgrootte stijgt.
+
+\section{Dataset en instanties}
+De experimenten worden uitgevoerd op statische waves. Een wave is een vooraf bepaalde set orders die op één beslissingsmoment beschikbaar is voor batching. Orders komen tijdens het oplossen van een instance niet dynamisch binnen en er wordt geen herplanning uitgevoerd. Deze afbakening zorgt ervoor dat de vergelijking tussen baselines, MIP, heuristiek en afstandsschatter controleerbaar blijft.
+
+Elke instantie bestaat uit een set orders. Een order bevat één of meerdere orderlijnen, die gekoppeld zijn aan picklocaties in een magazijnlayout. De totale routeafstand van een oplossing hangt af van twee keuzes: de batchindeling en de routekost van elke batch. Een batch is haalbaar wanneer ze voldoet aan de opgelegde capaciteitsrestricties.
+
+In de experimentele opzet worden drie magazijnlayouts onderzocht. Per magazijn worden vijftien kleine, tien middelgrote en vijf grote waves geselecteerd. Dit levert in totaal vijfenveertig kleine, dertig middelgrote en vijftien grote waves op, of negentig unieke testinstances. Voor methoden met randomisatie kunnen meerdere seeds gebruikt worden. Deterministische methoden worden één keer per instance uitgevoerd, tenzij ze in dezelfde pipeline herhaald worden om de vergelijking met seeded methoden consistent te houden.
+
+\begin{table}[h]
+    \centering
+    \caption{Aantal unieke testinstances per warehouse en wavegrootte.}
+    \label{tab:testinstances}
+    \begin{tabular}{lrrrr}
+        \toprule
+        Warehouse & Small & Medium & Large & Totaal \\
+        \midrule
+        warehouse\_2 & 15 & 10 & 5 & 30 \\
+        warehouse\_3 & 15 & 10 & 5 & 30 \\
+        warehouse\_5 & 15 & 10 & 5 & 30 \\
+        \midrule
+        Totaal & 45 & 30 & 15 & 90 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Per experiment worden minstens de volgende kenmerken geregistreerd:
+
+\begin{itemize}
+    \item het magazijn of de magazijnlayout;
+    \item de wave-id en wavegrootteklasse;
+    \item het aantal orders in de wave;
+    \item het aantal orderlijnen;
+    \item het aantal unieke picklocaties;
+    \item de gebruikte methode;
+    \item de gebruikte seed, indien van toepassing;
+    \item het aantal gevormde batches;
+    \item de gebruikte kostdefinitie;
+    \item de runtime en wall-clock time;
+    \item solverstatus en optimality gap, indien MIP gebruikt wordt.
+\end{itemize}
+
+De wavegroottes worden ingedeeld in drie categorieën:
+
+\begin{itemize}
+    \item \textbf{kleine waves:} instanties waarvoor het MIP-model als exacte benchmark kan dienen wanneer globale optimaliteit bewezen wordt en dezelfde kostdefinitie wordt gebruikt;
+    \item \textbf{middelgrote waves:} instanties waarvoor het MIP-model nog wordt uitgevoerd, maar waar de solver vaker terugvalt op incumbents, restricted references of oplossingen met resterende gap;
+    \item \textbf{grote waves:} instanties waarvoor het MIP-model niet langer als praktische oplossingsmethode wordt gebruikt en de heuristiek de primaire methode wordt.
+\end{itemize}
+
+De exacte grenzen tussen kleine, middelgrote en grote waves worden niet alleen administratief geïnterpreteerd. Ze worden ook beoordeeld op basis van runtime, solverstatus, reference type, optimality gap en timeouts. Op die manier volgt de rol van elke methode uit de geobserveerde schaalbaarheid.
+
+\section{Vergeleken methoden}
+In de experimenten worden verschillende methoden vergeleken. De eenvoudige baselines dienen als referentiepunt. De heuristiek wordt geëvalueerd als schaalbare methode. Het MIP-model wordt gebruikt als benchmark waar dat computationeel en methodologisch correct mogelijk is.
+
+De volgende methoden worden onderscheiden:
+
+\begin{itemize}
+    \item \textbf{Sequential first-fit:} orders worden in inputvolgorde aan batches toegevoegd tot de capaciteit overschreden zou worden. Daarna wordt een nieuwe batch gestart.
+    \item \textbf{Random batching:} orders worden eerst willekeurig geschud op basis van een seed en daarna via first-fit in batches geplaatst.
+    \item \textbf{Proximity batching:} orders worden greedy gegroepeerd op basis van ruimtelijke nabijheid of verwachte marginale routekost.
+    \item \textbf{Heuristische lokale zoekmethode:} een initiële oplossing wordt iteratief verbeterd via operatoren zoals relocate, swap, bundle relocate en beperkte shaking.
+    \item \textbf{\texttt{two\_batch}:} een grondigere 2-batch repair die wordt gebruikt als diagnostische kwaliteitsreferentie voor instances met exact twee batches.
+    \item \textbf{\texttt{two\_batch\_fast}:} een snellere, begrensde variant van de 2-batch repair. Deze variant wordt gebruikt als praktische repairvariant.
+    \item \textbf{MIP-referentie:} een geïntegreerd MIP-model dat wordt gebruikt als exacte benchmark of als beperkte referentie, afhankelijk van solverstatus, reference type en kostdefinitie.
+\end{itemize}
+
+De status \texttt{ok} betekent bij baselines en heuristieken alleen dat de methode succesvol werd uitgevoerd en een geldige oplossing produceerde. Deze status zegt niets over optimaliteit. Voor optimaliteitsclaims worden alleen MIP-resultaten gebruikt, en alleen wanneer de solver globale optimaliteit bewijst voor de oorspronkelijke wave.
+
+\section{Kostdefinities en interpretatie van gaps}
+Een centraal aandachtspunt in de interpretatie is dat alle methoden met dezelfde kostdefinitie vergeleken moeten worden. De heuristiek mag tijdens het zoeken gebruikmaken van een goedkopere zoekscore, bijvoorbeeld een fixed-sequence kost of een afstandsschatter. Voor vergelijking met MIP wordt de finale oplossing echter alleen als gap tegenover MIP gerapporteerd wanneer beide methoden met dezelfde route-aware kostdefinitie geëvalueerd zijn.
+
+De CSV bevat daarom afzonderlijke velden voor verschillende kosten:
+
+\begin{itemize}
+    \item \texttt{meta\_search\_cost}: de kost die de methode intern tijdens het zoeken gebruikt;
+    \item \texttt{meta\_fixed\_sequence\_cost}: de kost volgens vaste pickvolgorde;
+    \item \texttt{meta\_route\_aware\_cost}: de kost volgens de route-aware evaluatie;
+    \item \texttt{meta\_reported\_cost}: de kost die gebruikt wordt in de rapportering;
+    \item \texttt{meta\_reported\_cost\_type}: het type kost dat gerapporteerd wordt;
+    \item \texttt{meta\_mip\_objective\_type}: het type objective dat de MIP-referentie gebruikt;
+    \item \texttt{meta\_objective\_match}: aanduiding of de kostdefinities overeenkomen;
+    \item \texttt{meta\_gap\_note}: toelichting wanneer een gap niet geldig geïnterpreteerd mag worden.
+\end{itemize}
+
+De relatieve afwijking tegenover een exacte MIP-benchmark wordt alleen berekend wanneer aan drie voorwaarden voldaan is:
+
+\begin{enumerate}
+    \item \texttt{reference\_is\_exact = true};
+    \item \texttt{meta\_objective\_match = true};
+    \item de MIP-referentie en de heuristische oplossing gebruiken dezelfde route-aware kostdefinitie.
+\end{enumerate}
+
+Wanneer een fixed-sequence oplossing vergeleken zou worden met een route-geoptimaliseerde MIP-objective, wordt het verschil niet geïnterpreteerd als een zuivere batching-gap. In dat geval wordt de rij uitgesloten van \texttt{gap\_vs\_exact} en wordt de reden vermeld in \texttt{meta\_gap\_note}. Dit is vooral belangrijk bij 1-batch waves: wanneer alle orders in één batch zitten, kan er geen batchingverschil ontstaan. Een verschil in kost bij zulke instances wijst dan op een verschil in route-evaluatie of objective.
+
+\section{Parameterinstellingen en reproduceerbaarheid}
+Om de resultaten reproduceerbaar te maken, worden alle relevante parameterinstellingen vastgelegd. Voor het MIP-model worden minstens de volgende instellingen gerapporteerd:
+
+\begin{itemize}
+    \item solverstatus;
+    \item runtime;
+    \item beste incumbent;
+    \item beste bound;
+    \item gerapporteerde solver gap;
+    \item reference type;
+    \item aanduiding of de referentie exact is;
+    \item objective type van de MIP.
+\end{itemize}
+
+Voor de heuristische methode worden minstens de volgende parameters gerapporteerd:
+
+\begin{itemize}
+    \item gebruikte initialisatiemethode;
+    \item gebruikte lokale zoekoperatoren;
+    \item aantal iteraties of tijdslimiet;
+    \item stopcriterium;
+    \item random seed;
+    \item batchcapaciteit;
+    \item gebruikte repairvariant;
+    \item aanduiding of de tijdslimiet bereikt werd.
+\end{itemize}
+
+Voor de afstandsschatter en repair-stappen worden minstens de volgende waarden geregistreerd:
+
+\begin{itemize}
+    \item gebruikte scoring mode;
+    \item gebruikte route-evaluatiemodus;
+    \item of 2-batch repair gebruikt werd;
+    \item status van de 2-batch repair;
+    \item runtime van de repair;
+    \item reported cost en reported cost type.
+\end{itemize}
+
+Deze metadata zijn noodzakelijk om de resultaten correct te interpreteren. Een methode kan sneller lijken omdat ze minder route-evaluaties uitvoert, omdat ze een goedkopere kostdefinitie gebruikt of omdat ze minder grondig zoekt. De rapportering maakt deze verschillen expliciet.
+
+\section{Prestatiematen}
+De experimenten gebruiken prestatiematen voor oplossingskwaliteit, rekentijd en schaalbaarheid.
+
+Voor oplossingskwaliteit worden de volgende maten gebruikt:
+
+\begin{itemize}
+    \item \textbf{reported cost:} de routekost die in de hoofdvergelijking wordt gebruikt;
+    \item \textbf{aantal batches:} het aantal gevormde batches;
+    \item \textbf{gemiddelde routeafstand per batch:} reported cost gedeeld door het aantal batches;
+    \item \textbf{verbetering ten opzichte van sequential first-fit:} relatieve afstandswinst tegenover de sequential baseline;
+    \item \textbf{verbetering ten opzichte van proximity batching:} relatieve afstandswinst tegenover de proximity baseline;
+    \item \textbf{gap tegenover exacte MIP:} alleen wanneer de MIP-referentie exact is en de objective overeenkomt.
+\end{itemize}
+
+De gap tegenover een exact MIP-optimum wordt berekend als:
+
+\[
+    gap_i =
+    \frac{z_i^{H} - z_i^{MIP}}
+    {z_i^{MIP}}
+    \times 100\%,
+\]
+
+waarbij \(z_i^{H}\) de reported cost van de heuristische methode is en \(z_i^{MIP}\) de objective value van de exacte MIP-referentie voor dezelfde kostdefinitie. Deze formule wordt alleen geïnterpreteerd als optimality gap wanneer de MIP-referentie bewezen globaal optimaal is.
+
+Voor middelgrote waves wordt aanvullend gekeken naar verbetering tegenover de beste MIP-incumbent binnen het rekenbudget. Wanneer de heuristiek een lagere kost vindt dan de MIP-incumbent, betekent dit niet dat de heuristiek beter is dan het onbekende optimum. Het betekent wel dat de MIP binnen het ingestelde rekenbudget geen betere oplossing vond.
+
+Voor rekentijd en schaalbaarheid worden de volgende maten gebruikt:
+
+\begin{itemize}
+    \item runtime per methode;
+    \item wall-clock time;
+    \item aantal timeouts;
+    \item solver gap voor MIP;
+    \item aantal exact bruikbare MIP-referenties;
+    \item aantal restricted references;
+    \item aantal uitgesloten gaps door objective mismatch.
+\end{itemize}
+
+\section{Fase 1: baseline-evaluatie}
+
+\subsection{Doel}
+De eerste fase evalueert eenvoudige batchingbaselines. Deze fase is nodig omdat de heuristiek niet alleen tegenover het MIP-model, maar ook tegenover eenvoudige operationele regels moet worden beoordeeld. Een heuristiek is pas zinvol wanneer ze beter presteert dan baselines die veel eenvoudiger zijn om te implementeren.
+
+\subsection{Werkwijze}
+Voor elke geselecteerde wave worden sequential first-fit, random batching en proximity batching uitgevoerd. Alle methoden gebruiken dezelfde orders, dezelfde batchcapaciteit en dezelfde rapporteringskostdefinitie. Random batching wordt, indien relevant, met meerdere seeds uitgevoerd.
+
+\subsection{Rapportering}
+De baseline-resultaten worden samengevat per warehouse en wavegrootte.
+
+\begin{table}[h]
+    \centering
+    \caption{Baselineprestaties per warehouse en wavegrootte.}
+    \label{tab:baseline_resultaten}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lllrrrr}
+        \toprule
+        Warehouse & Wavegrootte & Methode & Waves & Gem. reported cost & Gem. runtime (s) & Verbetering t.o.v. sequential (\%) \\
+        \midrule
+        warehouse\_2 & medium & sequential & 10 & 1860.36 & 0.0001 & 0.00 \\
+        warehouse\_2 & medium & random & 10 & 1876.74 & 0.0001 & -1.71 \\
+        warehouse\_2 & medium & proximity & 10 & 1687.71 & 0.0001 & 6.16 \\
+        warehouse\_2 & large & sequential & 5 & 4912.96 & 0.0003 & 0.00 \\
+        warehouse\_2 & large & random & 5 & 5164.75 & 0.0002 & -7.18 \\
+        warehouse\_2 & large & proximity & 5 & 4354.33 & 0.0009 & 7.45 \\
+        warehouse\_3 & medium & sequential & 10 & 12402.13 & 0.0002 & 0.00 \\
+        warehouse\_3 & medium & random & 10 & 12381.49 & 0.0000 & 0.13 \\
+        warehouse\_3 & medium & proximity & 10 & 12248.92 & 0.0000 & 0.92 \\
+        warehouse\_3 & large & sequential & 5 & 320060.09 & 0.0005 & 0.00 \\
+        warehouse\_3 & large & random & 5 & 377836.02 & 0.0005 & -17.97 \\
+        warehouse\_3 & large & proximity & 5 & 302938.63 & 0.0005 & 5.31 \\
+        warehouse\_5 & medium & sequential & 10 & 20206.39 & 0.0000 & 0.00 \\
+        warehouse\_5 & medium & random & 10 & 20181.88 & 0.0000 & 0.07 \\
+        warehouse\_5 & medium & proximity & 10 & 20206.39 & 0.0000 & 0.00 \\
+        warehouse\_5 & large & sequential & 5 & 155410.13 & 0.0004 & 0.00 \\
+        warehouse\_5 & large & random & 5 & 164933.39 & 0.0002 & -6.16 \\
+        warehouse\_5 & large & proximity & 5 & 108596.38 & 0.0002 & 30.08 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+Tabel~\ref{tab:baseline_resultaten} toont dat random batching niet systematisch beter is dan sequential first-fit. In meerdere gevallen is random zelfs slechter, zoals bij de grote waves in warehouse\_2, warehouse\_3 en warehouse\_5. Proximity batching presteert consistenter beter dan sequential, vooral bij grote waves. De verbetering is het duidelijkst in warehouse\_5, waar proximity op grote waves een gemiddelde verbetering van 30,08\% behaalt. Deze baseline-evaluatie toont dat ruimtelijke informatie nuttig is, maar ook dat eenvoudige proximity batching nog ruimte laat voor verdere verbetering door de heuristiek.
+
+\subsection{Interpretatie}
+Sequential first-fit geeft een eenvoudige en reproduceerbare ondergrens. Random batching toont hoe sterk resultaten kunnen variëren zonder ruimtelijke informatie. Proximity batching is een sterkere baseline omdat ze al rekening houdt met ruimtelijke nabijheid. De heuristiek moet vooral ten opzichte van proximity batching meerwaarde aantonen, omdat die baseline inhoudelijk dichter bij een afstandsbewuste aanpak ligt.
+
+\section{Fase 2: validatie op kleine waves}
+
+\subsection{Doel}
+De tweede fase valideert de heuristische varianten op kleine waves. Voor deze instanties is het MIP-model bedoeld als exacte benchmark. Deze fase beantwoordt de vraag of de heuristiek inhoudelijk betrouwbare oplossingen vindt wanneer een sterke referentie beschikbaar is.
+
+Kleine waves worden niet gebruikt om een snelheidsvoordeel van de heuristiek aan te tonen. Integendeel: omdat deze instances bewust klein zijn, kan MIP vaak snel en exact oplossen. De functie van deze fase is daarom kwaliteitsvalidatie, geen schaalbaarheidsbewijs.
+
+\subsection{Werkwijze}
+Voor elke kleine instance worden dezelfde orders opgelost met:
+
+\begin{enumerate}
+    \item het MIP-model;
+    \item de basisheuristiek;
+    \item \texttt{two\_batch}, indien van toepassing;
+    \item \texttt{two\_batch\_fast}, indien van toepassing.
+\end{enumerate}
+
+Een gap tegenover MIP wordt alleen berekend wanneer de MIP-referentie exact is en wanneer de objective van de heuristische oplossing overeenkomt met de MIP-objective. Fixed-sequence fallbacks worden niet gebruikt als route-aware MIP-benchmark.
+
+\subsection{Rapportering}
+De resultaten van deze fase worden samengevat per warehouse en methode.
+
+\begin{table}[h]
+    \centering
+    \caption{Huidige vergelijking tussen MIP en heuristische varianten op kleine waves op basis van de gerapporteerde kost.}
+    \label{tab:mip_heuristiek_kleine_waves}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llrrrrrr}
+        \toprule
+        Warehouse & Methode & Waves & Runs & Gem. diff. (\%) & Med. diff. (\%) & Max. diff. (\%) & Gem. runtime (s) \\
+        \midrule
+        warehouse\_2 & MIP & 15 & 15 & 0.00 & 0.00 & 0.00 & 4.41 \\
+        warehouse\_2 & heuristic & 15 & 75 & 16.80 & 13.59 & 42.29 & 81.41 \\
+        warehouse\_2 & two\_batch & 15 & 75 & 15.94 & 13.59 & 42.29 & 81.49 \\
+        warehouse\_2 & two\_batch\_fast & 15 & 75 & 16.80 & 13.59 & 42.29 & 21.16 \\
+        \midrule
+        warehouse\_3 & MIP & 15 & 15 & 0.00 & 0.00 & 0.00 & 0.35 \\
+        warehouse\_3 & heuristic & 15 & 75 & 1.07 & 0.00 & 4.75 & 39.89 \\
+        warehouse\_3 & two\_batch & 15 & 75 & 0.37 & 0.00 & 3.43 & 40.19 \\
+        warehouse\_3 & two\_batch\_fast & 15 & 75 & 0.68 & 0.00 & 4.75 & 13.44 \\
+        \midrule
+        warehouse\_5 & MIP & 15 & 15 & 0.00 & 0.00 & 0.00 & 0.24 \\
+        warehouse\_5 & heuristic & 15 & 75 & 0.36 & 0.00 & 2.06 & 21.50 \\
+        warehouse\_5 & two\_batch & 15 & 75 & 0.24 & 0.00 & 2.06 & 21.22 \\
+        warehouse\_5 & two\_batch\_fast & 15 & 75 & 0.27 & 0.00 & 2.06 & 9.95 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+De waarden in Tabel~\ref{tab:mip_heuristiek_kleine_waves} tonen de huidige vergelijking op basis van de gerapporteerde kost. Ze worden pas als geldige optimality gaps geïnterpreteerd wanneer de MIP-referentie exact is en dezelfde kostdefinitie gebruikt wordt als de heuristische oplossing. Daarom wordt in Tabel~\ref{tab:validiteit_gap_small} afzonderlijk gerapporteerd hoeveel kleine waves in de huidige run al een route-aware MIP-benchmark hebben.
+
+Daarnaast wordt gerapporteerd hoeveel small-wave rijen uitgesloten werden van gapberekening door objective mismatch of fixed-sequence fallback.
+
+\begin{table}[h]
+    \centering
+    \caption{Validiteit van de MIP-kostdefinitie op kleine waves in de huidige run.}
+    \label{tab:validiteit_gap_small}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrr}
+        \toprule
+        Warehouse & Small waves & Exacte MIP & Route-aware MIP & Fixed-sequence MIP \\
+        \midrule
+        warehouse\_2 & 15 & 15 & 11 & 4 \\
+        warehouse\_3 & 15 & 15 & 4 & 11 \\
+        warehouse\_5 & 15 & 15 & 0 & 15 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+De kleine waves tonen dat MIP in deze categorie computationeel haalbaar blijft. Voor warehouse\_3 en warehouse\_5 liggen de verschillen tussen heuristische varianten en MIP laag, met een mediaan van 0\%. Warehouse\_2 blijft duidelijk moeilijker. De interpretatie van deze tabel moet echter gebeuren samen met Tabel~\ref{tab:validiteit_gap_small}: in de huidige run gebruikt niet elke exacte MIP-referentie dezelfde route-aware kostdefinitie. De definitieve gapanalyse moet daarom gebeuren op de subset waarin de objective overeenkomt, of na een rerun waarin de MIP-referentie consequent route-aware wordt gerapporteerd.
+
+\subsection{Interpretatie}
+De interpretatie van deze fase focust op oplossingskwaliteit.Wanneer de mediaan van de afwijking laag is of 0\% bedraagt, betekent dit dat de heuristiek in minstens de helft van de beschouwde runs dezelfde of bijna dezelfde gerapporteerde kost behaalt als de MIP-referentie. Alleen wanneer de MIP-referentie exact is en de kostdefinitie overeenkomt, wordt dit geïnterpreteerd als een geldige gap ten opzichte van het optimum. Een lage gemiddelde afwijking wijst er dan op dat de heuristiek de belangrijkste structuur van het geïntegreerde batching- en routingprobleem goed benadert.
+
+Wanneer een warehouse duidelijk hogere afwijkingen vertoont dan de andere warehouses, wordt dit niet verdoezeld. Zulke verschillen wijzen op layout- of orderstructuurgevoeligheid. Dat is inhoudelijk relevant, omdat de literatuur ook benadrukt dat routing en batching sterk afhankelijk zijn van de magazijnlayout.
+
+\section{Fase 3: limietanalyse van het MIP-model op middelgrote waves}
+
+\subsection{Doel}
+De derde fase onderzoekt de schaalbaarheidslimiet van het MIP-model. Het doel is niet om het MIP-model op elke grotere instantie tot optimaliteit te dwingen, maar om empirisch vast te stellen wanneer exacte optimalisatie haar praktische waarde als benchmark begint te verliezen.
+
+\subsection{Werkwijze}
+Voor middelgrote waves wordt het MIP-model nog uitgevoerd. Per instance worden runtime, solverstatus, reference type, beste incumbent, beste bound en solver gap geregistreerd. Wanneer de MIP een restricted reference of time-limited incumbent oplevert, wordt die uitkomst niet geïnterpreteerd als bewezen globaal optimum voor de oorspronkelijke wave.
+
+De heuristiek wordt in deze fase niet beoordeeld via een optimality gap tegenover het onbekende optimum. Wanneer de heuristiek een lagere routekost vindt dan de MIP-incumbent binnen hetzelfde of een lager rekenbudget, wordt dit gerapporteerd als verbetering ten opzichte van de best gevonden MIP-oplossing binnen dat budget.
+
+\subsection{Rapportering}
+
+De MIP-limietanalyse wordt samengevat met het aantal exacte referenties, restricted references en resterende gaps.
+
+\begin{table}[h]
+    \centering
+    \caption{MIP-statussen op middelgrote waves.}
+    \label{tab:mip_status_medium}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Warehouse & Medium waves & Exacte MIP & Restricted reference & Gem. solver gap (\%) & Gem. runtime (s) \\
+        \midrule
+        warehouse\_2 & 10 & 3 & 7 & 2.08 & 4.70 \\
+        warehouse\_3 & 10 & 5 & 5 & 2.13 & 1.06 \\
+        warehouse\_5 & 10 & 9 & 1 & 0.22 & 0.14 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+Daarnaast wordt de beste heuristische oplossing vergeleken met de best gevonden MIP-oplossing binnen het rekenbudget.
+
+\begin{table}[h]
+    \centering
+    \caption{Heuristiek tegenover de MIP-incumbent of beschikbare MIP-referentie op middelgrote waves.}    \label{tab:medium_heuristiek_vs_mip_incumbent}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Warehouse & Methode & Waves & Gem. cost & Gem. runtime (s) & Verbetering t.o.v. MIP-incumbent (\%) \\
+        \midrule
+        warehouse\_2 & heuristic & 10 & 1591.72 & 3.80 & -19.96 \\
+        warehouse\_3 & heuristic & 10 & 11962.26 & 1.02 & 0.73 \\
+        warehouse\_5 & heuristic & 10 & 18956.86 & 0.13 & 3.66 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+Een positieve waarde in Tabel~\ref{tab:medium_heuristiek_vs_mip_incumbent} betekent dat de heuristiek een lagere kost vindt dan de beste MIP-oplossing binnen het ingestelde rekenbudget. Dit wordt niet geïnterpreteerd als bewijs dat de heuristiek beter is dan het onbekende optimum. Het toont alleen dat de MIP in die run geen betere incumbent vond binnen het beschikbare rekenbudget. Voor warehouse\_3 en warehouse\_5 is dit gunstig voor de heuristiek. Voor warehouse\_2 blijft de heuristiek gemiddeld slechter dan de MIP-incumbent.
+
+\subsection{Interpretatie}
+De relevante conclusie is niet dat het MIP-model altijd traag is. De conclusie is dat de rol van MIP verandert naarmate de wavegrootte stijgt. Op kleine waves levert MIP een exacte benchmark. Op middelgrote waves kan MIP nog nuttige informatie leveren, maar niet altijd een bewezen globaal optimum. Wanneer de heuristiek in deze categorie sneller een betere oplossing vindt dan de MIP-incumbent, ondersteunt dat de nood aan heuristische methoden. Het is echter geen bewijs dat de heuristiek beter is dan het onbekende optimum.
+
+\section{Fase 4: 2-batch repair en fast-variant}
+
+\subsection{Doel}
+De vierde fase onderzoekt het effect van de gespecialiseerde 2-batch repair. De volledige \texttt{two\_batch}-variant wordt gebruikt als diagnostische kwaliteitsreferentie. De snellere \texttt{two\_batch\_fast}-variant wordt geëvalueerd als praktische variant met een lager rekenbudget.
+
+\subsection{Werkwijze}
+Voor oplossingen met exact twee batches worden de orders uit beide batches opnieuw verdeeld over twee haalbare batches. De repair wordt alleen behouden wanneer de geëvalueerde routekost verbetert. De volledige \texttt{two\_batch}-variant onderzoekt de split grondiger. De \texttt{two\_batch\_fast}-variant beperkt de zoektijd en wordt gebruikt om te beoordelen hoeveel kwaliteit wordt opgegeven in ruil voor lagere runtime.
+
+\subsection{Rapportering}
+De vergelijking tussen beide repairvarianten wordt samengevat per warehouse.
+
+\begin{table}[h]
+    \centering
+    \caption{Kwaliteitsverlies van \texttt{two\_batch\_fast} ten opzichte van \texttt{two\_batch} op kleine waves.}
+    \label{tab:two_batch_fast_loss}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        Warehouse & Methode & Runs & Gem. diff (\%) & Mediaan diff (\%) & Gem. runtime (s) & Runtimewinst t.o.v. \texttt{two\_batch} \\
+        \midrule
+        warehouse\_2 & two\_batch & 75 & 15.94 & 13.59 & 81.49 & -- \\
+        warehouse\_2 & two\_batch\_fast & 75 & 16.80 & 13.59 & 21.16 & 74.04\% \\
+        \midrule
+        warehouse\_3 & two\_batch & 75 & 0.37 & 0.00 & 40.19 & -- \\
+        warehouse\_3 & two\_batch\_fast & 75 & 0.68 & 0.00 & 13.44 & 66.57\% \\
+        \midrule
+        warehouse\_5 & two\_batch & 75 & 0.24 & 0.00 & 21.22 & -- \\
+        warehouse\_5 & two\_batch\_fast & 75 & 0.27 & 0.00 & 9.95 & 53.09\% \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+Tabel~\ref{tab:two_batch_fast_loss} toont dat \texttt{two\_batch\_fast} een duidelijke runtimewinst oplevert ten opzichte van de volledige \texttt{two\_batch}-repair. In warehouse\_3 en warehouse\_5 blijft het bijkomende kwaliteitsverlies beperkt: de gemiddelde afwijking stijgt respectievelijk van 0,37\% naar 0,68\% en van 0,24\% naar 0,27\%. In warehouse\_2 blijft de afwijking voor beide varianten aanzienlijk hoger. De fast-variant is daar wel veel sneller, maar lost het kwaliteitsprobleem niet inhoudelijk op.
+Daarnaast wordt gerapporteerd hoe vaak de repair effectief gebruikt werd en of de tijdslimiet bereikt werd.
+
+\begin{table}[h]
+    \centering
+    \caption{Gebruik van de 2-batch repair op kleine waves.}
+    \label{tab:two_batch_repair_usage}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llrrr}
+        \toprule
+        Warehouse & Repairvariant & Runs & Repair gebruikt & Tijdslimiet geraakt \\
+        \midrule
+        warehouse\_2 & two\_batch & 75 & 8 & 36 \\
+        warehouse\_2 & two\_batch\_fast & 75 & 0 & 60 \\
+        \midrule
+        warehouse\_3 & two\_batch & 75 & 26 & 10 \\
+        warehouse\_3 & two\_batch\_fast & 75 & 15 & 37 \\
+        \midrule
+        warehouse\_5 & two\_batch & 75 & 6 & 4 \\
+        warehouse\_5 & two\_batch\_fast & 75 & 5 & 22 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+Tabel~\ref{tab:two_batch_repair_usage} toont dat de 2-batch repair niet in elke run effectief tot een toegepaste herverdeling leidt. Vooral in warehouse\_3 wordt de repair relatief vaak gebruikt, wat overeenkomt met de duidelijke kwaliteitsverbetering in Tabel~\ref{tab:two_batch_fast_loss}. De fast-variant bereikt vaker de tijdslimiet, wat aangeeft dat de begrenzing van de zoekprocedure effectief actief is. In warehouse\_2 wordt \texttt{two\_batch\_fast} in deze run niet als gebruikte repair geregistreerd, hoewel de methode wel binnen de fast-pipeline wordt uitgevoerd. Dit ondersteunt de interpretatie dat het resterende kwaliteitsverschil in warehouse\_2 niet enkel door een eenvoudige 2-batch herverdeling verklaard wordt.
+
+\subsection{Interpretatie}
+Een lagere afwijking voor \texttt{two\_batch} toont hoeveel kwaliteitswinst mogelijk is wanneer de 2-batch split grondiger wordt onderzocht. Wanneer \texttt{two\_batch\_fast} slechts beperkt slechter scoort maar duidelijk sneller is, vormt ze een verdedigbare praktische variant. Wanneer het kwaliteitsverlies groot is, wijst dit erop dat de fast-variant te agressief beperkt wordt of dat de betreffende layout gevoeliger is voor een correcte 2-batch verdeling.
+
+\section{Fase 5: schaalbaarheid op grote waves}
+
+\subsection{Doel}
+De vijfde fase onderzoekt de praktische schaalbaarheid van de heuristiek op grote waves. In deze categorie wordt het MIP-model niet meer gebruikt als benchmark. De evaluatie gebeurt daarom op basis van runtime, totale routeafstand en verbetering ten opzichte van baselines.
+
+\subsection{Werkwijze}
+Voor grote waves worden sequential, random, proximity en de heuristische methode uitgevoerd. De MIP wordt voor grote waves niet uitgevoerd binnen deze studie. Deze keuze volgt uit de afbakening van het experimentele rekenbudget en uit de observatie dat MIP bij middelgrote waves al niet in alle gevallen een globale benchmark levert. Grote waves worden daarom beoordeeld via runtime, totale routeafstand en verbetering ten opzichte van baselines.
+
+\subsection{Rapportering}
+De resultaten op grote waves worden samengevat per warehouse en methode.
+
+\begin{table}[h]
+    \centering
+    \caption{Resultaten op grote waves tegenover baselines.}
+    \label{tab:large_wave_results}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llrrrr}
+        \toprule
+        Warehouse & Methode & Waves & Gem. cost & Gem. runtime (s) & Verbetering t.o.v. sequential (\%) \\
+        \midrule
+        warehouse\_2 & sequential & 5 & 4912.96 & 0.00 & 0.00 \\
+        warehouse\_2 & random & 5 & 5164.75 & 0.00 & -7.18 \\
+        warehouse\_2 & proximity & 5 & 4354.33 & 0.00 & 7.45 \\
+        warehouse\_2 & heuristic & 5 & 3470.03 & 33.81 & 26.71 \\
+        \midrule
+        warehouse\_3 & sequential & 5 & 320060.09 & 0.00 & 0.00 \\
+        warehouse\_3 & random & 5 & 377836.02 & 0.00 & -17.97 \\
+        warehouse\_3 & proximity & 5 & 302938.63 & 0.00 & 5.31 \\
+        warehouse\_3 & heuristic & 5 & 228299.18 & 60.86 & 28.57 \\
+        \midrule
+        warehouse\_5 & sequential & 5 & 155410.13 & 0.00 & 0.00 \\
+        warehouse\_5 & random & 5 & 164933.39 & 0.00 & -6.16 \\
+        warehouse\_5 & proximity & 5 & 108596.38 & 0.00 & 30.08 \\
+        warehouse\_5 & heuristic & 5 & 87505.35 & 48.20 & 43.68 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+Voor grote waves wordt geen MIP-resultaat gerapporteerd. De evaluatie gebeurt daarom tegenover baselines. In alle drie de warehouses verbetert de heuristiek de sequential baseline duidelijk. De verbetering bedraagt ongeveer 26,7\% in warehouse\_2, 28,6\% in warehouse\_3 en 43,7\% in warehouse\_5. De heuristiek is ook beter dan proximity batching, maar vraagt uiteraard meer rekentijd. Deze resultaten ondersteunen de rol van de heuristiek als schaalbare methode voor grote waves, zonder dat daar een optimaliteitsclaim aan gekoppeld wordt.
+\subsection{Interpretatie}
+Voor grote waves is de centrale vraag niet hoe dicht de heuristiek bij het optimum ligt, omdat dat optimum niet beschikbaar is. De relevante vraag is of de heuristiek binnen een beheersbare runtime betere oplossingen vindt dan eenvoudige baselines. De resultaten worden daarom geïnterpreteerd als schaalbaarheidsindicatie binnen de onderzochte testset, niet als bewijs van globale optimaliteit.
 
 \section{Statistische rapportering}
+Alle experimenten worden uitgevoerd over meerdere instanties en, waar relevant, meerdere random seeds. Resultaten worden gerapporteerd met:
 
-Resultaten worden over meerdere runs gerapporteerd (gemiddelde, mediaan, spreiding).
+\begin{itemize}
+    \item gemiddelde;
+    \item mediaan;
+    \item minimum en maximum;
+    \item standaardafwijking;
+    \item aantal instanties of runs;
+    \item aantal timeouts;
+    \item aantal exacte MIP-referenties;
+    \item aantal restricted references;
+    \item aantal uitgesloten gaps door objective mismatch.
+\end{itemize}
 
-\section{Bedreigingen voor validiteit}
+Voor heuristische methoden is spreiding belangrijk, omdat de uitkomst kan afhangen van initialisatie, tie-breaking of randomisatie. Eén enkele run is daarom onvoldoende wanneer de methode stochastische componenten bevat. Waar mogelijk worden resultaten visueel weergegeven met boxplots, lijngrafieken of scatterplots. Die figuren tonen niet alleen centrale tendensen, maar ook variatie tussen instances.
 
-(i) sampling bias in geselecteerde orderinstanties,
-(ii) solver time-limit bias bij benchmark-instanties,
-(iii) beperkte generaliseerbaarheid naar andere layouttypes.
+\section{Beperkingen en bedreigingen voor validiteit}
+De interpretatie van de experimenten houdt rekening met meerdere beperkingen.
+
+Ten eerste kunnen middelgrote en grote waves niet altijd rechtstreeks met een exact MIP-optimum worden vergeleken. Wanneer het MIP-model een restricted reference of time-limited incumbent oplevert, ontbreekt een bewezen globaal optimum. In dat geval wordt de heuristiek vergeleken met de best beschikbare MIP-oplossing of met baselines, niet met het onbekende optimum.
+
+Ten tweede heeft de heuristiek geen optimaliteitsgarantie. Een goede prestatie op kleine waves ondersteunt het gebruik van de heuristiek, maar bewijst niet dat ze op elke grotere instance dicht bij het optimum ligt.
+
+Ten derde kan de afstandsschatter foutieve rangschikkingen veroorzaken. Wanneer goede kandidaatmoves te laag worden gescoord, kunnen ze uit de zoekprocedure verdwijnen voordat ze met de route-evaluator beoordeeld worden. Daarom wordt niet alleen runtime gerapporteerd, maar ook het effect op finale routeafstand.
+
+Ten vierde moet de kostdefinitie consequent bewaakt worden. Een fixed-sequence kost en een route-aware MIP-objective meten niet hetzelfde. Zulke verschillen worden daarom niet als zuivere batching-gap geïnterpreteerd.
+
+Ten vijfde hangen de resultaten af van de gebruikte magazijnlayout, wavegroottes, batchcapaciteit, orderstructuur en parameterinstellingen. De conclusies zijn dus het sterkst voor de onderzochte scenario's. Andere layouts of orderprofielen kunnen andere moeilijkheidspatronen opleveren.
+
+Deze beperkingen verminderen de waarde van het experimenteel design niet. Ze verduidelijken juist waarom de studie exact benchmarken, limietanalyse, baselinevergelijking en heuristische schaalbaarheid combineert. Het MIP-model wordt gebruikt waar referentiekwaliteit haalbaar is; de heuristiek wordt geëvalueerd waar schaalbaarheid noodzakelijk wordt; de afstandsschatter en 2-batch repair worden onderzocht als middelen om de heuristische methode efficiënter of robuuster te maken.

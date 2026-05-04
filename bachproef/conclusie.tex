@@ -14,5 +14,9 @@
 % Heeft het onderzoek geleid tot nieuwe vragen die uitnodigen tot verder 
 %onderzoek?
 
-\lipsum[76-80]
+Deze bachelorproef onderzocht in welke mate het expliciet meenemen van route-afstand bij orderbatching kan bijdragen tot een lagere totale loopafstand, rekening houdend met computationele beperkingen. De studie vertrekt vanuit een tweefasige aanpak: een MIP-model als exacte of quasi-exacte benchmark voor kleine waves, en een heuristische aanpak met afstandsinformatie voor middelgrote en grote waves.
+De huidige resultaten tonen dat het MIP-model op kleine waves computationeel haalbaar blijft en daarom geschikt is als kwaliteitsbenchmark. Tegelijk blijkt uit de middelgrote waves dat MIP niet in alle gevallen nog een betrouwbare globale benchmark oplevert binnen het ingestelde rekenbudget. Voor grotere waves wordt de heuristiek daarom beoordeeld tegenover eenvoudige baselines in plaats van tegenover een exact optimum.
+De heuristische aanpak toont vooral op grote waves duidelijke verbeteringen tegenover sequential first-fit en proximity batching. De resultaten ondersteunen daarmee de rol van de heuristiek als schaalbare methode. De gespecialiseerde 2-batch repair toont bovendien dat extra kwaliteitswinst mogelijk is wanneer tweebatchoplossingen grondiger worden onderzocht, al verschilt het effect per warehouse.
+Een belangrijk aandachtspunt blijft de interpretatie van gaps. Niet elke vergelijking met MIP mag als optimality gap worden geïnterpreteerd. Alleen wanneer de MIP-referentie exact is en dezelfde kostdefinitie gebruikt wordt, is een vergelijking met het optimum geldig. De huidige resultaten tonen daarom niet alleen de prestaties van de methoden, maar ook de noodzaak van zorgvuldige rapportering.
+Voor de finale versie moeten de resultaten verder verfijnd worden op basis van een consistente route-aware rapportering. Daarnaast moet de conclusie verder worden uitgewerkt met de definitieve cijfers en met een expliciete terugkoppeling naar de deelvragen.
 

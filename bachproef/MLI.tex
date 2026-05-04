@@ -1,13 +1,69 @@
-\section{Afstandsschatter}
+\section{Afstandsschatter binnen de heuristiek}
+\label{sec:afstandsschatter}
 
-\subsection{Doel en rol binnen de optimalisatie}
+De afstandsschatter is een lichte surrogaat-evaluator binnen de lokale zoekprocedure. Zijn doel is niet om de route-evaluator volledig te vervangen, maar om kandidaatoplossingen goedkoop te rangschikken voordat een duurdere route-evaluatie wordt uitgevoerd. Dat is nodig omdat de heuristiek per iteratie veel mogelijke wijzigingen kan genereren, zoals relocates, swaps of bundle relocates. Wanneer elke kandidaat volledig geëvalueerd wordt, kan de route-evaluatie de rekentijd domineren \autocite{ValleBeasley2020}.
 
-De afstandsschatter fungeert als een computationeel lichte evaluator binnen de heuristische batchingprocedure. Het doel is om kandidaatbatches snel onderling te kunnen vergelijken zonder telkens een volledige routingberekening uit te voeren. Het gebruik van dergelijke surrogaten wordt ondersteund door literatuur over surrogate-assisted optimization \autocite{Jin2011}.
+De rol van de afstandsschatter is daarom bewust beperkt. Hij bepaalt niet zelfstandig welke oplossing uiteindelijk gekozen wordt en vormt geen aparte zoekstrategie. De heuristiek blijft verantwoordelijk voor het genereren van kandidaatmoves, het controleren van haalbaarheid en het accepteren of verwerpen van geëvalueerde moves. De afstandsschatter ondersteunt enkel de selectie: hij geeft een snelle indicatie van welke kandidaten waarschijnlijk interessant zijn.
 
-\subsection{Constructie van de afstandsschatter}
+De algemene werkwijze is als volgt. Eerst genereert de heuristiek een verzameling kandidaatmoves. Daarna worden onhaalbare kandidaten verwijderd, bijvoorbeeld omdat ze de batchcapaciteit overschrijden. De overblijvende kandidaten worden goedkoop gescoord met de afstandsschatter. Vervolgens worden alleen de beste $k$ kandidaten, of een vooraf bepaalde fractie van de kandidaten, geëvalueerd met de route-evaluator. De uiteindelijke acceptatie gebeurt op basis van de geëvalueerde routekost, niet enkel op basis van de geschatte score.
 
-De afstandsschatter is gebaseerd op structurele batchkenmerken die rechtstreeks uit de magazijngraaf kunnen worden afgeleid. Routing in magazijnen is sterk layoutafhankelijk \autocite{RoodbergenDeKoster2001,DeKoster2007}, waardoor kenmerken zoals gangspreiding en depotafstand informatief zijn voor totale routekost.
+Op die manier sluit de aanpak aan bij het principe van surrogate-assisted optimization: een goedkope evaluator ondersteunt de zoekprocedure, terwijl de finale beoordeling gekoppeld blijft aan de eigenlijke objective \autocite{Jin2011}. Voor deze bachelorproef is die objective de totale routeafstand binnen de gekozen route-evaluator. Voor kleine batches kan die routekost exact berekend worden; voor grotere batches kan een heuristische route-evaluator nodig zijn. Daarom wordt in de experimenten expliciet gerapporteerd welke evaluatiemodus gebruikt werd.
 
-\subsection{Evaluatie van de benadering}
+\section{Constructie van de afstandsschatter}
+De afstandsschatter is opgevat als een interpreteerbare scorefunctie op basis van structurele batchkenmerken. De gekozen kenmerken moeten snel berekend kunnen worden uit de batchsamenstelling en de magazijngraaf. Als de features bijna even duur zijn als een volledige route-evaluatie, verdwijnt het schaalbaarheidsvoordeel.
 
-De kwaliteit van de afstandsschatter wordt niet uitgedrukt via een voorspellingsmaat, maar via de afwijking ten opzichte van een exacte benchmark. Exacte modellen worden in de literatuur primair ingezet als referentie voor oplossingskwaliteit, niet als schaalbare operationele oplossing \autocite{Hedayati2024,Li2017}.
+In deze bachelorproef worden kenmerken gebruikt zoals:
+
+\begin{itemize}
+    \item het aantal unieke picklocaties in de batch;
+    \item de gemiddelde kortste-pad afstand van picklocaties tot het depot;
+    \item de maximale kortste-pad afstand van een picklocatie tot het depot;
+    \item de span over gangen of zones;
+    \item het aantal verschillende gangen of zones dat geraakt wordt;
+    \item de gemiddelde onderlinge spreiding tussen picklocaties op basis van graafafstanden.
+\end{itemize}
+
+Deze kenmerken zijn gekozen omdat ze inhoudelijk verband houden met routeafstand. Een batch met veel unieke picklocaties of een grote ruimtelijke spreiding zal doorgaans duurder zijn dan een compacte batch met weinig verspreiding. Ook de ligging ten opzichte van het depot is relevant, omdat verder gelegen picklocaties meestal een grotere heen- en terugafstand veroorzaken. De nadruk op graafafstanden sluit aan bij de layoutafhankelijkheid van routing in magazijnen \autocite{RoodbergenDeKoster2001,DeKoster2007}.
+
+Een eenvoudige vorm van de schatter is een gewogen som:
+
+\[
+\hat{d}(b) = \alpha_0 + \sum_{m=1}^{M} \alpha_m f_m(b),
+\]
+
+waarbij $\hat{d}(b)$ de geschatte kost van batch $b$ is, $f_m(b)$ de waarde van feature $m$ voor batch $b$ voorstelt, en $\alpha_m$ het gewicht van die feature is.
+
+De gewichten kunnen handmatig worden gekozen op basis van domeininzicht of empirisch worden gekalibreerd op kandidaatbatches waarvoor ook een routekost beschikbaar is. In deze bachelorproef is vooral belangrijk dat de schatter aantoonbaar informatief is voor de zoekprocedure. Het doel is dus niet om een complex machine-learningmodel te bouwen, maar om een snelle en interpreteerbare evaluator te gebruiken die de heuristiek efficiënter maakt.
+
+\section{Gebruik en acceptatie}
+Binnen de zoekprocedure wordt de afstandsschatter gebruikt als voorselectie-instrument. Hij helpt om het aantal dure route-evaluaties te beperken door minder interessante kandidaatmoves vroeg te verwijderen. De beste oplossing wordt echter altijd bewaard op basis van de routekost volgens de route-evaluator.
+
+Dit onderscheid is belangrijk omdat de afstandsschatter fouten kan maken. Een kandidaatmove kan goedkoop lijken volgens de schatter, maar na route-evaluatie toch minder goed blijken. Omgekeerd kan een goede move te laag gerangschikt worden en daardoor niet geselecteerd worden. Daarom mag de schatter de zoekprocedure sturen, maar niet de kwaliteitsmeting vervangen.
+
+De acceptatieregel blijft daardoor eenvoudig en controleerbaar. Een move wordt pas geaccepteerd nadat hij met de route-evaluator beoordeeld is. In de basisvariant worden alleen moves aanvaard die de totale routeafstand verbeteren. Wanneer de zoekprocedure vastloopt, kan beperkte diversificatie worden toegepast, bijvoorbeeld via shaking. Ook dan blijft de beste oplossing gedefinieerd als de oplossing met de laagste geëvalueerde routekost.
+
+\section{Evaluatie en rapportering}
+De afstandsschatter wordt op twee niveaus geëvalueerd. Eerst wordt nagegaan of de geschatte scores samenhangen met de routekosten volgens de route-evaluator. Daarvoor kunnen fout- en correlatiematen worden gebruikt, zoals MAE, RMSE, correlatie en rangcorrelatie. Rangcorrelatie is in deze context bijzonder relevant, omdat de schatter vooral gebruikt wordt om kandidaten te ordenen.
+
+Daarna wordt de impact binnen de volledige heuristiek geëvalueerd. Een afstandsschatter is pas nuttig wanneer hij de zoekprocedure versnelt zonder een disproportioneel verlies aan oplossingskwaliteit. Daarom worden minstens de volgende waarden gerapporteerd:
+
+\begin{itemize}
+    \item het aantal gegenereerde kandidaatmoves;
+    \item het aantal door capaciteit verworpen kandidaatmoves;
+    \item het aantal door de afstandsschatter gefilterde kandidaatmoves;
+    \item het aantal uitgevoerde route-evaluaties;
+    \item het aantal geaccepteerde moves;
+    \item de runtime van de heuristiek;
+    \item de finale routeafstand;
+    \item de verbetering ten opzichte van baselines;
+    \item de afwijking ten opzichte van de MIP-benchmark waar die beschikbaar is.
+\end{itemize}
+
+Deze metadata maken zichtbaar waarom een methode sneller wordt. Een lagere runtime is alleen betekenisvol wanneer duidelijk is of die komt door minder route-evaluaties, efficiëntere kandidaatselectie of een minder grondige zoekprocedure. Daarom worden runtime en oplossingskwaliteit altijd samen geïnterpreteerd.
+
+\section{Beperkingen}
+De afstandsschatter blijft een benadering. Hij kan kandidaatmoves fout rangschikken, waardoor sommige goede moves niet verder geëvalueerd worden. Te agressieve filtering kan de heuristiek dus sneller maken, maar tegelijk de oplossingskwaliteit verlagen. De selectieparameter, zoals het aantal geselecteerde top-$k$ kandidaten, moet daarom experimenteel worden gekozen en gerapporteerd.
+
+Een tweede beperking is gevoeligheid voor layout en orderprofiel. Wanneer de schatter wordt toegepast op magazijnen of batches die sterk verschillen van de voorbeelden waarop hij werd afgestemd of gevalideerd, kan de betrouwbaarheid dalen. Vooral bij andere gangstructuren of sterk afwijkende orderverdelingen kan de relatie tussen features en routekost veranderen.
+
+De relevante vraag is daarom niet of de afstandsschatter elke routeafstand perfect voorspelt. De relevante vraag is of hij voldoende informatief is om de heuristiek efficiënter te maken. Een bruikbare afstandsschatter levert een evenwicht tussen rekentijdwinst en behoud van oplossingskwaliteit.

@@ -1,17 +1,83 @@
 \chapter{Heuristische batching met afstandsschatting}
+\label{ch:heuristisch}
 
-\section{Heuristische kern}
+\section{Noodzaak en rol van de heuristiek}
+In Hoofdstuk~\ref{ch:mip} werd het MIP-model gepositioneerd als benchmark voor kleine statische waves. Voor zulke beperkte instanties kan een geïntegreerde exacte formulering een optimaal of quasi-optimaal referentiepunt leveren. Dat referentiepunt is nodig om de kwaliteit van een heuristische methode objectief te beoordelen \autocite{Hedayati2024,Li2017}. Zonder dergelijke benchmark blijft het onduidelijk of een snelle heuristiek ook inhoudelijk goede oplossingen vindt.
 
-Voor grotere instanties wordt batching opgelost met een iteratieve verbeteringsmethode.
+Voor grotere waves is een monolithische geïntegreerde MIP-formulering echter niet langer praktisch bruikbaar. Zodra het aantal orders, picklocaties en mogelijke batches stijgt, groeit de oplossingsruimte combinatorisch. De solver moet dan niet alleen beslissen welke orders samen worden geplaatst, maar ook welke routekosten uit die combinaties voortkomen. Daardoor nemen runtime, optimality gap en het risico op timeouts snel toe \autocite{VanGils2018}. De heuristiek krijgt daarom een andere rol dan het MIP-model. Waar het MIP-model vooral referentiekwaliteit levert op kleine waves, moet de heuristiek schaalbare oplossingen genereren voor middelgrote en grote waves.
 
-Als inspiratie wordt de ALNS/TS familie gebruikt \autocite{Zulj2018}.
+De heuristiek wordt in deze bachelorproef niet voorgesteld als een methode met optimaliteitsgarantie. Ze is een praktisch alternatief dat haalbare batchindelingen zoekt binnen een aanvaardbare rekentijd. De kwaliteit van deze aanpak wordt op kleine waves beoordeeld tegenover de MIP-benchmark. Op middelgrote waves wordt onderzocht hoe de heuristiek zich verhoudt tot MIP-incumbents, bounds of restricted references binnen een beperkt rekenbudget. Op grote waves wordt de heuristiek vooral geëvalueerd via totale routeafstand, runtime, stabiliteit en verbetering ten opzichte van eenvoudige baselines.
 
-De implementatie omvat een set destroy en repair operatoren, gevolgd door acceptatieregels en intensificatie.
+\section{Onderzoekslogica per wavegrootte}
+De heuristische methode wordt gefaseerd geëvalueerd, omdat kleine, middelgrote en grote waves een verschillende functie hebben binnen de onderzoeksopzet.
 
-\subsection{Afstandsevaluatie}
+\begin{itemize}
+    \item \textbf{Kleine waves:} In deze fase wordt de heuristiek gevalideerd tegenover het MIP-model. Wanneer de MIP-oplossing bewezen optimaal is en dezelfde routekostdefinitie gebruikt wordt, kan de relatieve afwijking van de heuristiek ten opzichte van het optimum worden berekend. De focus ligt hier vooral op oplossingskwaliteit. Een snelheidsvoordeel van de heuristiek wordt in deze categorie niet verwacht, omdat kleine waves bewust klein genoeg zijn om MIP haalbaar te houden \autocite{Hedayati2024,Li2017}.
 
-Een centrale bottleneck in batching-heuristieken is dat elke kandidaatbatch een route-evaluatie vereist. Zoals aangetoond in de literatuur, maakt het expliciet opnemen van routing in batching de zoekruimte aanzienlijk zwaarder \autocite{ValleBeasley2020}.
+    \item \textbf{Middelgrote waves:} Deze waves vormen het overgangsgebied waarin het MIP-model computationeel zwaar wordt. De solver kan soms nog goede incumbents vinden, maar sluit de optimality gap trager, gebruikt een gereduceerde referentie of bereikt de tijdslimiet. Wanneer de heuristiek in deze categorie een betere routekost vindt dan een MIP-incumbent, wordt dit geïnterpreteerd als verbetering ten opzichte van de beste gevonden MIP-oplossing binnen het rekenbudget, niet als bewijs dat de heuristiek beter is dan het onbekende optimum.
 
-Daarom wordt een afstandsschatter ingezet als surrogaat-evaluator. Deze benadert de totale route-afstand zonder telkens een volledige routingoptimalisatie uit te voeren. Surrogaatbenaderingen worden in combinatorische optimalisatie gebruikt om dure evaluaties te reduceren, mits periodieke exacte correctie \autocite{Jin2011}.
+    \item \textbf{Grote waves:} Voor grote instanties wordt het MIP-model niet langer als praktische oplossingsmethode gebruikt. De beoordeling verschuift daarom naar relatieve criteria zoals verbetering tegenover baselines, runtime, stabiliteit over meerdere runs en schaalbaarheid.
+\end{itemize}
 
-Tijdens de heuristische zoektocht wordt de afstandsschatter gebruikt om kandidaatbatches snel te rangschikken. Enkel geselecteerde oplossingen worden exact geëvalueerd via een consistente routingprocedure op de magazijngraaf. De kwaliteit van de afstandsschatter wordt gemeten via de afstandsgap ten opzichte van een exacte benchmark.
+Deze gefaseerde evaluatie voorkomt dat snelheid en kwaliteit door elkaar worden gehaald. Kleine waves dienen om oplossingskwaliteit te controleren. Middelgrote waves tonen de schaalbaarheidsgrens van MIP. Grote waves tonen of de heuristiek praktisch bruikbaar blijft wanneer exacte optimalisatie niet langer als referentie beschikbaar is.
+
+\section{Algemene opbouw van de zoekprocedure}
+De heuristiek is opgevat als een afstandsbewuste lokale zoekprocedure. Ze start vanuit één of meerdere initiële haalbare oplossingen en probeert die daarna iteratief te verbeteren. De initiële oplossingen kunnen worden opgebouwd met eenvoudige constructieregels, zoals sequential first-fit, random batching of proximity batching. Deze startoplossingen vormen nuttige referentiepunten: sequential en random geven eenvoudige baselines, terwijl proximity batching al beperkte ruimtelijke informatie gebruikt.
+
+Na de initialisatie worden lokale zoekoperatoren toegepast. Een operator wijzigt de huidige batchindeling op een beperkte manier en controleert of de nieuwe oplossing haalbaar blijft. Typische operatoren zijn:
+
+\begin{itemize}
+    \item \textbf{Relocate:} één order wordt uit een batch verwijderd en in een andere batch geplaatst;
+    \item \textbf{Swap:} twee orders uit verschillende batches worden gewisseld;
+    \item \textbf{Bundle relocate:} meerdere orders uit dezelfde batch worden samen naar een andere batch verplaatst;
+    \item \textbf{Shaking:} wanneer de zoekprocedure vastloopt, worden beperkte willekeurige wijzigingen geprobeerd om uit een lokaal optimum te geraken.
+\end{itemize}
+
+Deze aanpak is verwant aan de bredere literatuur over lokale zoekmethoden en metaheuristieken voor orderbatching. In de literatuur worden onder meer Adaptive Large Neighborhood Search en tabu search gebruikt om grote order-batchingproblemen te behandelen \autocite{Zulj2018}. De methode in deze bachelorproef wordt echter voorzichtiger omschreven als een lokale zoekheuristiek met afstandsbewuste kandidaatselectie. Ze gebruikt lokale operatoren en beperkte diversificatie, maar wordt niet voorgesteld als een volledige ALNS tenzij alle bijbehorende componenten, zoals adaptieve operatorselectie en expliciete destroy-and-repair-mechanismen, effectief geïmplementeerd zijn.
+Een belangrijk ontwerpprincipe is de scheiding tussen kandidaatgeneratie, goedkope schatting en uiteindelijke route-evaluatie. De afstandsschatter wordt gebruikt om kandidaatmoves snel te rangschikken of te filteren, waarna alleen geselecteerde kandidaten met de route-evaluator worden beoordeeld. De finale acceptatie blijft gebaseerd op geëvalueerde routekost. Deze werkwijze sluit aan bij surrogate-assisted optimization, waarbij een goedkope evaluator de zoekprocedure ondersteunt zonder de uiteindelijke objective te vervangen \autocite{Jin2011,ValleBeasley2020}.
+
+Om de vergelijking met MIP zuiver te houden, worden finale oplossingen opnieuw beoordeeld met dezelfde kostdefinitie als de MIP-referentie. De heuristiek mag intern werken met een goedkopere zoekscore, bijvoorbeeld een fixed-sequence kost of een afstandsschatter, maar de finale oplossing wordt voor MIP-vergelijkingen opnieuw geëvalueerd met de route-aware kostdefinitie. Gaps ten opzichte van MIP worden alleen geïnterpreteerd wanneer de MIP-referentie exact is en wanneer beide methoden met dezelfde objective geëvalueerd zijn.
+
+\section{Gespecialiseerde 2-batch repair}
+Tijdens de ontwikkeling bleek dat sommige afwijkingen niet ontstonden doordat het aantal batches verkeerd gekozen werd, maar doordat orders ongunstig verdeeld werden over twee batches. Daarom wordt een gespecialiseerde 2-batch repair gebruikt voor oplossingen die uit exact twee batches bestaan. Deze repair neemt de orders uit beide batches samen en zoekt een betere herverdeling over twee haalbare batches, met als doel de totale routekost te verlagen.
+
+Er worden twee varianten onderscheiden. De volledige \texttt{two\_batch}-variant wordt gebruikt als diagnostische kwaliteitsreferentie. Ze toont hoeveel verbetering mogelijk is wanneer de 2-batch split grondiger wordt onderzocht. Omdat deze variant duurder kan zijn, wordt ze niet als primaire schaalbare methode gepositioneerd. De snellere \texttt{two\_batch\_fast}-variant gebruikt een beperkter rekenbudget en dient als praktische repairvariant.
+
+Beide varianten blijven heuristische repair-stappen. Ze leveren geen globale optimaliteitsgarantie en worden alleen behouden wanneer de geëvalueerde totale routekost verbetert. Voor de rapportering wordt de kwaliteitswinst van \texttt{two\_batch\_fast} vergeleken met de volledige \texttt{two\_batch}-variant, zodat duidelijk wordt hoeveel oplossingskwaliteit wordt opgegeven in ruil voor een lagere runtime.
+
+\begin{algorithm}[H]
+\caption{Lokale zoekheuristiek met afstandsgestuurde kandidaatfiltering en optionele repair}
+\label{alg:heuristiek}
+\begin{algorithmic}[1]
+\State \textbf{Input:} orders $O$, magazijngraaf $G$, afstandsmatrix $D$, capaciteit $Q$, stopcriterium, selectieparameter $k$
+\State \textbf{Output:} beste gevonden batchindeling $S^\ast$
+\State Genereer één of meerdere initiële haalbare oplossingen
+\State Evalueer elke initiële oplossing met de route-evaluator
+\State Kies de beste initiële oplossing als huidige oplossing $S$
+\State $S^\ast \gets S$
+\While{stopcriterium niet bereikt}
+    \State Genereer kandidaatmoves via relocate, swap, bundle relocate of shaking
+    \State Verwijder kandidaatmoves die de capaciteitsrestricties schenden
+    \State Schat de impact van de overblijvende kandidaatmoves met de afstandsschatter
+    \State Selecteer de $k$ meest veelbelovende kandidaatmoves
+    \State Evalueer deze geselecteerde moves met de route-evaluator
+    \State Kies de beste geëvalueerde move volgens de acceptatieregel
+    \If{de gekozen move wordt geaccepteerd}
+        \State Pas de move toe en update $S$
+    \EndIf
+    \If{de oplossing uit exact twee batches bestaat}
+        \State Pas, indien geactiveerd, een 2-batch repair toe
+        \State Behoud de repair alleen wanneer de geëvalueerde routekost verbetert
+    \EndIf
+    \If{$Z(S) < Z(S^\ast)$}
+        \State $S^\ast \gets S$
+    \EndIf
+\EndWhile
+\State Evalueer $S^\ast$ opnieuw met de rapporteringskostdefinitie
+\State \Return $S^\ast$
+\end{algorithmic}
+\end{algorithm}
+
+In Algoritme~\ref{alg:heuristiek} staat $Z(S)$ voor de totale routekost van oplossing $S$ volgens de gekozen route-evaluator. Voor kleine batches kan die routekost exact berekend worden. Voor grotere batches kan een heuristische route-evaluator gebruikt worden. Daarom wordt in de experimenten gerapporteerd welke evaluatiemodus gebruikt werd.
+
+De afstandsschatter wordt alleen gebruikt om de zoekruimte efficiënter te doorzoeken. De beste oplossing wordt bewaard op basis van geëvalueerde routekost. Voor vergelijkingen met MIP wordt daarnaast gerapporteerd welke kostdefinitie gebruikt werd, bijvoorbeeld \texttt{route\_aware} of \texttt{fixed\_sequence}. Wanneer kostdefinities verschillen, wordt het resultaat niet als zuivere batching-gap geïnterpreteerd.

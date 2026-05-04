@@ -1,48 +1,144 @@
 \chapter{Exacte benchmark via MIP}
+\label{ch:mip}
+
+\section{Doel van het MIP-model}
+In deze bachelorproef wordt een Mixed Integer Programming-model gebruikt als benchmark voor kleine probleeminstanties. Het model combineert orderbatching en routing: het bepaalt welke orders samen in een batch worden opgenomen en welke routekost voortkomt uit de bijbehorende picklocaties. De bedoeling is niet om met dit model een schaalbare operationele oplossing voor alle waves te bouwen. De functie van het MIP-model is beperkter maar methodologisch belangrijker: het levert een exacte of quasi-exacte referentie waarmee de kwaliteit van de heuristische methode beoordeeld kan worden.
+
+Deze rol volgt rechtstreeks uit de onderzoekslijn van deze bachelorproef. In Hoofdstuk~\ref{ch:stand-van-zaken} werd aangetoond dat batching en routing sterk met elkaar verbonden zijn. Een batch is niet alleen een administratieve groepering van orders, maar bepaalt ook welke picklocaties samen in één route bezocht moeten worden. Een andere batchindeling kan daardoor een andere routeafstand veroorzaken. Een geïntegreerd model is inhoudelijk waardevol omdat het die koppeling expliciet maakt.
+
+Tegelijk is een geïntegreerde exacte formulering computationeel beperkt schaalbaar. Wanneer het aantal orders, picklocaties en mogelijke batches toeneemt, groeit ook het aantal mogelijke combinaties snel. Exacte modellen zijn daarom vooral geschikt voor kleine instances, waar ze een betrouwbaar ijkpunt kunnen leveren. Voor middelgrote en grote waves verschuift de nadruk in deze bachelorproef naar de heuristische aanpak. Het MIP-model blijft daar wel relevant als vergelijkingspunt en als instrument om de schaalbaarheidsgrens van exacte optimalisatie zichtbaar te maken.
+
+Deze interpretatie sluit aan bij bestaande literatuur over geïntegreerde batching- en routingproblemen. Exacte modellen zijn sterk omdat ze beslissingen, restricties en doelfunctie formeel vastleggen, maar hun praktische bruikbaarheid neemt af wanneer de probleemgrootte stijgt \autocite{VanGils2018,Hedayati2024,Li2017}. In deze bachelorproef wordt die eigenschap bewust benut: MIP wordt ingezet waar het zijn sterkte heeft, namelijk als benchmark voor kleine statische waves.
+
+\section{Definitie van een instance}
+Een MIP-instance bestaat uit een statische wave: een vooraf bepaalde set orders die op één beslissingsmoment beschikbaar is voor batching. Orders komen tijdens het oplossen van de instance niet dynamisch binnen en eerder genomen batchbeslissingen worden niet herpland. Dynamische orderinstroom, rolling-horizon planning en realtime heroptimalisatie maken geen deel uit van dit model.
+
+Een order bestaat uit één of meerdere orderlijnen. Elke orderlijn verwijst naar een artikel of item dat op een bepaalde picklocatie ligt. Een order wordt in het model dus niet alleen als administratieve eenheid beschouwd, maar als een verzameling picklocaties die door een picker bezocht moeten worden. Wanneer meerdere orders in dezelfde batch worden geplaatst, ontstaat een gezamenlijke set picklocaties waarvoor een routekost moet worden bepaald.
+
+De magazijnlayout wordt voorgesteld als een graaf. De knopen in die graaf stellen relevante locaties voor, zoals het depot, picklocaties, kruispunten of transitpunten. De bogen stellen toegelaten verplaatsingen voor. Voor relevante knopenparen wordt een kortste-pad afstand gebruikt. Het model vertrekt dus niet van een eenvoudige Manhattan-afstand of een vaste routingpolicy als algemene afstandsmaat. De gebruikte afstand sluit aan bij de gemodelleerde magazijnstructuur, wat belangrijk is omdat routing sterk afhankelijk is van de layout \autocite{RoodbergenDeKoster2001,DeKoster2007}.
+
+Wanneer meerdere magazijnen of magazijnlayouts in de dataset beschikbaar zijn, worden deze als afzonderlijke scenariofamilies behandeld of expliciet via scenarioparameters onderscheiden. Het model vermengt geen picklocaties uit verschillende layoutgrafen zonder dat dit operationeel in de instance gedefinieerd is. Op die manier blijft de interpretatie van routeafstand consistent binnen elke run.
+
+Per experiment liggen de relevante parameters vast. Het gaat onder meer om de orderinput, de batchcapaciteit, de magazijngraaf, de afstandsmatrix, de tijdslimiet voor de solver en eventuele solverinstellingen zoals optimality tolerance. Door deze parameters binnen een experimentele setting constant te houden, kunnen verschillen tussen MIP, baselines en heuristiek correct worden geïnterpreteerd.
 
 \section{Modelidee}
+Het MIP-model neemt twee beslissingen geïntegreerd. Eerst wordt bepaald welke orders aan welke batch worden toegewezen. Daarna wordt voor elke actieve batch bepaald welke routekost hoort bij de picklocaties die door die batch bezocht moeten worden. De koppeling tussen beide beslissingen is essentieel. Wanneer een order naar een andere batch wordt verplaatst, verandert niet alleen de batchsamenstelling, maar mogelijk ook de routekost van twee batches tegelijk.
 
-In Fase 1 wordt een geïntegreerde formulering opgesteld die tegelijk beslist:
-(1) welke orders samen in een batch gaan, en
-(2) wat de route is om alle picklocaties van die batch te bezoeken.
-De doelstelling minimaliseert totale loopafstand, onder constraints zoals batchcapaciteit en routevaliditeit.
+De basisdoelfunctie minimaliseert de totale routeafstand over alle actieve batches. Deze routeafstand wordt berekend met afstanden die afgeleid zijn uit de magazijngraaf. De primaire prestatiemaat is dus totale loopafstand of routekost. Runtime, solverstatus, optimality gap en timeouts worden daarnaast gerapporteerd om de computationele haalbaarheid van het model te beoordelen.
 
-\section{Formele componenten (compact)}
+Het model wordt bewust beperkt tot de kern van de onderzoeksvraag. Servicecriteria zoals due times, prioriteiten, wachttijden of pickerbeschikbaarheid worden niet als volwaardige optimalisatiedoelen gemodelleerd. Die factoren kunnen in operationele contexten belangrijk zijn, maar vallen buiten de scope van deze bachelorproef. De focus ligt op de relatie tussen batchvorming, routeafstand en computationele schaalbaarheid.
 
-Laat $O$ de set klantorders zijn en $B$ een set batches (met $|B|$ gelijk aan een bovengrens op het aantal benodigde batches).
-Laat $V$ de set relevante knopen zijn in de magazijngraaf, inclusief het depot $0 \in V$.
-Voor $i,j \in V$ is $d_{ij}$ de kortste-pad afstand in de layoutgraaf.
-Elke order $o \in O$ bevat een set pickknopen $P(o) \subseteq V$.
+\section{Formele componenten}
+Laat $O$ de set orders zijn in de beschouwde wave. Laat $B$ de set mogelijke batchindices zijn. In de eenvoudigste formulering wordt een bovengrens genomen op het aantal batches, bijvoorbeeld door toe te laten dat elke order in het uiterste geval een afzonderlijke batch vormt. Laat $V$ de set relevante knopen in de magazijngraaf zijn, inclusief het depot $0 \in V$. Voor elk paar knopen $i,j \in V$ geeft $d_{ij}$ de kortste-pad afstand van $i$ naar $j$ binnen de magazijngraaf.
 
-Een typische geïntegreerde formulering gebruikt binaire variabelen:
+Elke order $o \in O$ heeft een verzameling vereiste picklocaties $P(o) \subseteq V$. Wanneer meerdere orderlijnen naar dezelfde picklocatie verwijzen, hoeft die locatie binnen de route slechts één keer bezocht te worden voor de betreffende batch. De routekost wordt dus bepaald door de unieke picklocaties die voortkomen uit alle orders in een batch.
+
+De formulering gebruikt onder meer de volgende binaire variabelen:
+
 \begin{itemize}
-  \item $y_{ob}$: order $o$ wordt toegewezen aan batch $b$;
-  \item $x_{ijb}$: batch $b$ verplaatst zich rechtstreeks van knoop $i$ naar knoop $j$ in de route;
-  \item eventueel $z_{ib}$: knoop $i$ wordt bezocht in batch $b$.
+    \item $y_{ob}$: gelijk aan 1 als order $o$ wordt toegewezen aan batch $b$;
+    \item $u_b$: gelijk aan 1 als batch $b$ actief gebruikt wordt;
+    \item $z_{ib}$: gelijk aan 1 als knoop $i$ bezocht wordt door batch $b$;
+    \item $x_{ijb}$: gelijk aan 1 als batch $b$ rechtstreeks van knoop $i$ naar knoop $j$ gaat.
 \end{itemize}
 
-De doelstelling kan dan compact worden geschreven als:
+De basisdoelfunctie minimaliseert de totale routeafstand:
+
 \[
-\min \sum_{b \in B} \sum_{i \in V} \sum_{j \in V} d_{ij} \, x_{ijb}.
+\min \sum_{b \in B} \sum_{i \in V} \sum_{j \in V} d_{ij} x_{ijb}.
 \]
 
-Constraints omvatten minstens:
-(i) elke order exact één batch, $\sum_{b \in B} y_{ob} = 1$;
-(ii) batchcapaciteit, bijvoorbeeld $\sum_{o \in O} s_o y_{ob} \le C$;
-(iii) routevaliditeit via flowconservatie per batch en vertrek/terugkeer naar depot;
-(iv) subtour-eliminatie;
-(v) koppeling tussen toewijzing en bezoeken.
+Deze doelfunctie sluit aan bij de centrale prestatiemaat van de bachelorproef: totale loopafstand. De objective value van het MIP-model wordt gebruikt als referentie om de kwaliteit van heuristische oplossingen te beoordelen, zolang de solverstatus toelaat om de oplossing als exact of quasi-exact te interpreteren.
 
-\section{Motivatie}
+\section{Belangrijkste restricties}
+De eerste groep restricties legt de order-to-batch assignment vast. Elke order in de wave moet exact aan één batch worden toegewezen:
 
-Exacte modellen zijn in de praktijk vaak te traag voor grote instanties, maar blijven waardevol als benchmark of referentie voor kleinere probleeminstanties \autocite{Hedayati2024, Li2017}.
-Deze fase maakt het mogelijk om de gap van benaderingen te kwantificeren.
+\[
+\sum_{b \in B} y_{ob} = 1 \qquad \forall o \in O.
+\]
 
-\section{Praktische aanpak}
+Deze restrictie voorkomt dat orders dubbel worden gepickt of buiten de oplossing vallen.
 
-Om computationele haalbaarheid te bewaren, worden benchmark-instanties geconstrueerd door:
-(i) subsets van orders te samplen,
-(ii) complexiteit systematisch te variëren,
-(iii) de solver te laten stoppen na een tijdslimiet.
+De tweede groep restricties koppelt ordertoewijzing aan batchactivatie. Een order kan alleen aan een batch worden toegewezen wanneer die batch actief is:
 
-Per instantie worden bijgehouden: beste oplossing, optimality gap en runtime.
+\[
+y_{ob} \leq u_b \qquad \forall o \in O, b \in B.
+\]
+
+De derde groep restricties bewaakt de batchcapaciteit. Afhankelijk van de beschikbare data kan capaciteit worden uitgedrukt als volume, gewicht, aantal orderlijnen of maximaal aantal orders per batch. In algemene vorm kan dit worden geschreven als:
+
+\[
+\sum_{o \in O} c_o y_{ob} \leq Q u_b \qquad \forall b \in B,
+\]
+
+waarbij $c_o$ de capaciteitsbijdrage van order $o$ weergeeft en $Q$ de maximale batchcapaciteit is.
+
+De vierde groep restricties koppelt orders aan bezochte picklocaties. Wanneer een order aan een batch wordt toegewezen, moeten alle picklocaties van die order in de route van die batch geactiveerd worden:
+
+\[
+z_{ib} \geq y_{ob} \qquad \forall b \in B, \forall o \in O, \forall i \in P(o).
+\]
+
+Deze koppeling zorgt ervoor dat batching en routing niet los van elkaar worden opgelost. De batchindeling bepaalt welke locaties bezocht moeten worden, en die locaties bepalen vervolgens de routekost.
+
+De vijfde groep restricties zorgt voor routeconsistentie. Een actieve batch vertrekt vanuit het depot, bezoekt de vereiste picklocaties en keert terug naar het depot. Voor elke bezochte knoop moet de inkomende en uitgaande flow consistent zijn. Een algemene vorm hiervan is:
+
+\[
+\sum_{j \in V} x_{ijb} = z_{ib} \qquad \forall i \in V, b \in B,
+\]
+
+\[
+\sum_{j \in V} x_{jib} = z_{ib} \qquad \forall i \in V, b \in B.
+\]
+
+Voor het depot wordt $z_{0b}$ gekoppeld aan batchactivatie, zodat een actieve batch een route heeft die vanuit het depot vertrekt en daar opnieuw eindigt. Daarnaast zijn subtour-eliminatie- of flow-gebaseerde connectiviteitsrestricties nodig om te vermijden dat de solver losse cycli selecteert die niet met het depot verbonden zijn.
+
+In de implementatie kunnen bijkomende versterkingen worden gebruikt, zoals symmetriebrekende restricties tussen batches of sterkere koppelingen tussen batchactivatie en routevariabelen. Zulke versterkingen veranderen de betekenis van het model niet, maar kunnen de solver helpen om sneller goede incumbents en betere bounds te vinden.
+
+\section{Exact, quasi-exact en time-limited}
+Omdat het MIP-model als benchmark wordt gebruikt, moet duidelijk zijn welke status een gevonden oplossing heeft. Niet elke MIP-run levert automatisch een bewezen optimum op. De interpretatie hangt af van solverstatus, bound, optimality gap en tijdslimiet.
+
+In deze bachelorproef worden drie gevallen onderscheiden:
+
+\begin{itemize}
+    \item \textbf{Exact optimum:} de solver bewijst binnen de tijdslimiet dat de gevonden oplossing optimaal is. In dat geval wordt de objective value gebruikt als exacte benchmark.
+    \item \textbf{Quasi-exacte referentie:} de solver vindt een goede incumbent en rapporteert een kleine optimality gap, maar sluit de gap niet volledig. In dat geval wordt de oplossing gebruikt als sterke MIP-referentie, niet als bewezen optimum.
+    \item \textbf{Time-limited incumbent:} de solver bereikt de tijdslimiet met een niet-verwaarloosbare gap of zonder sterke bound. In dat geval wordt de oplossing gerapporteerd als MIP-incumbent, maar niet gebruikt als exacte kwaliteitsmaat.
+\end{itemize}
+
+Dit onderscheid is belangrijk voor de vergelijking met de heuristiek. Een gap ten opzichte van het optimum mag alleen gerapporteerd worden wanneer de MIP-oplossing bewezen exact is. Wanneer de MIP niet bewezen optimaal is, wordt de vergelijking voorzichtiger geïnterpreteerd als een vergelijking met de beste gevonden MIP-referentie binnen het opgelegde rekenbudget.
+
+\section{Computationele schaalbaarheid}
+De geïntegreerde MIP-formulering schaalt beperkt. Dat is verwacht bij een combinatorisch optimalisatieprobleem waarin batching en routing samen worden gemodelleerd. Wanneer de wavegrootte stijgt, neemt niet alleen het aantal orders toe. Ook het aantal mogelijke ordercombinaties, bezochte picklocaties en routebeslissingen groeit mee.
+
+Het aantal assignmentvariabelen stijgt met het aantal orders en mogelijke batches. Het aantal routingvariabelen groeit nog sterker, omdat voor elke batch mogelijke verplaatsingen tussen knopen gemodelleerd worden. Wanneer er meer picklocaties in de wave zitten, wordt ook de onderliggende routecomponent groter. De solver moet dan zoeken in een veel grotere combinatorische ruimte.
+
+Ook het aantal restricties neemt toe. Er zijn meer order-to-batch koppelingen, meer capaciteitsrestricties, meer activatierelaties tussen orders en picklocaties en meer flow- of subtourrestricties nodig. Bovendien ontstaan bij grotere waves vaak veel bijna equivalente oplossingen. Verschillende ordertoewijzingen kunnen leiden tot vergelijkbare routes en vergelijkbare objective values. Dat maakt het moeilijker voor de solver om snel te bewijzen dat een oplossing optimaal is.
+
+Bij kleine waves blijft deze complexiteit beheersbaar genoeg om het model als benchmark te gebruiken. Bij middelgrote waves ontstaat een overgangszone: de solver vindt soms nog goede incumbents, maar de runtime stijgt en de optimality gap sluit trager. Bij grote waves wordt het MIP-model niet langer praktisch bruikbaar binnen de beschikbare rekentijd. Dat wordt in deze bachelorproef niet beschouwd als een mislukking van het model, maar als een verwachte schaalbaarheidslimiet van geïntegreerde exacte optimalisatie \autocite{VanGils2018,Hedayati2024,Li2017}.
+
+\section{Praktische inzet in deze studie}
+Het MIP-model wordt toegepast op kleine waves en op gecontroleerde deelinstanties waarvoor exacte of quasi-exacte optimalisatie nog haalbaar is. Per run worden minstens de volgende waarden gerapporteerd:
+
+\begin{itemize}
+    \item de beste gevonden objective value;
+    \item de beste ondergrens van de solver;
+    \item de optimality gap;
+    \item de runtime;
+    \item de solverstatus;
+    \item of de tijdslimiet bereikt werd;
+    \item of de oplossing als exacte benchmark, quasi-exacte referentie of time-limited incumbent wordt geïnterpreteerd.
+\end{itemize}
+
+Deze rapportering voorkomt dat alle MIP-uitkomsten automatisch als exact worden beschouwd. Ze maakt ook zichtbaar waar de grens ligt tussen betrouwbare benchmarking en computationele onhaalbaarheid.
+
+Voor kleine waves kan de heuristiek rechtstreeks naast de MIP-benchmark worden gelegd. Wanneer de MIP-oplossing exact is, kan de relatieve afwijking van de heuristiek ten opzichte van het optimum worden berekend. Wanneer de MIP-oplossing niet exact bewezen is, wordt de vergelijking gemaakt ten opzichte van de beste beschikbare MIP-referentie en wordt de resterende optimality gap mee gerapporteerd.
+
+Voor middelgrote en grote waves wordt het MIP-model vooral gebruikt om de schaalbaarheidsgrens te documenteren. De relevante uitkomst is dan niet alleen de objective value, maar ook de vraag of de solver binnen het rekenbudget nog een bruikbare optimaliteitsgarantie kan geven. Wanneer dat niet meer het geval is, verschuift de praktische focus naar de heuristische methode.
+
+\section{Rol binnen de experimentele opzet}
+Binnen de experimentele opzet vervult het MIP-model drie functies. Ten eerste levert het een kwaliteitsbenchmark voor kleine waves. Deze benchmark maakt het mogelijk om de oplossingskwaliteit van de heuristiek objectief te beoordelen, in plaats van heuristieken alleen onderling te vergelijken.
+
+Ten tweede maakt het MIP-model de schaalbaarheidsgrens van exacte optimalisatie zichtbaar. Door de wavegrootte stapsgewijs te verhogen, kan worden onderzocht hoe runtime, optimality gap en timeouts evolueren. Deze analyse ondersteunt de keuze om voor grotere waves een heuristische methode te gebruiken.
+
+Ten derde biedt het MIP-model een methodologisch ijkpunt voor de interpretatie van resultaten. De heuristiek wordt niet voorgesteld als een methode die exacte optimalisatie vervangt in termen van garanties. Ze wordt voorgesteld als een schaalbaar alternatief dat goede oplossingen moet vinden binnen een aanvaardbare rekentijd. Het MIP-model levert daarbij de referentiekwaliteit waar dat mogelijk is; de heuristiek levert de praktische schaalbaarheid waar exacte optimalisatie haar grens bereikt.

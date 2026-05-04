@@ -26,15 +26,66 @@
 %% Maak voor elke fase (behalve het literatuuronderzoek) een NIEUW HOOFDSTUK aan
 %% en geef het een gepaste titel.
 \section{Onderzoeksopzet in grote lijnen}
+Dit onderzoek is opgevat als een empirisch-computationele studie rond orderbatching en routing in een manuele picker-to-parts context. De centrale vraag is hoe orders in batches gegroepeerd kunnen worden wanneer route-afstand expliciet wordt meegenomen, zonder dat de rekentijd onwerkbaar wordt. De studie vertrekt daarbij vanuit het spanningsveld dat in Hoofdstuk~\ref{ch:stand-van-zaken} werd opgebouwd: geïntegreerde batching en routing leveren inhoudelijk betere beslissingsinformatie op, maar exacte optimalisatie schaalt beperkt wanneer het aantal orders en picklocaties toeneemt.
 
-De studie is opgevat als een empirisch-computationeel onderzoek met drie nauw gekoppelde componenten:
+De experimentele eenheid in deze bachelorproef is een statische wave. Een wave wordt hier opgevat als een vooraf bepaalde set orders die op één beslissingsmoment beschikbaar is voor batching. De orderpool verandert dus niet tijdens het oplossen van een instance. Dynamische orderinstroom, realtime herplanning en rolling-horizon planning worden niet meegenomen in de experimentele opzet. Die afbakening maakt het mogelijk om de kernvraag gecontroleerd te onderzoeken: wat is de meerwaarde van route-afstandsinformatie in batchingbeslissingen, en hoe verhoudt die meerwaarde zich tot de bijkomende rekentijd?
 
-De nadruk ligt op (a) reproduceerbaarheid, (b) transparantie in aannames en (c) toetsbare vergelijkingen.
-Dat betekent dat alle experimenten worden uitgevoerd met vaste random seeds, dat parameterkeuzes worden gelogd, en dat resultaten systematisch worden opgeslagen.
-Reproduceerbaarheid is essentieel om verschillen tussen methoden statistisch onderbouwd te kunnen interpreteren.
+De aanpak bestaat uit twee complementaire oplossingslijnen. Voor kleine waves wordt een Mixed Integer Programming-model gebruikt als exacte of quasi-exacte referentie. Dat model dient niet als schaalbare operationele methode, maar als benchmark waarmee de oplossingskwaliteit van heuristische methoden beoordeeld kan worden. Voor middelgrote en grote waves ligt de nadruk op een heuristische batchingmethode. Die methode moet binnen aanvaardbare rekentijd haalbare batchindelingen genereren en daarbij afstandsinformatie gebruiken zonder elke kandidaatoplossing volledig exact te moeten evalueren.
 
-\begin{enumerate}
-  \item \textbf{Benchmarking (exact):} een MIP-model dat geïntegreerde batching en routing oplost voor kleine tot middelgrote instanties, met als doel een referentie te geven voor oplossingskwaliteit.
-  \item \textbf{Schaalbare optimalisatie (heuristisch):} een metaheuristische batchingaanpak die grote instanties kan behandelen binnen praktische tijdslimieten.
-  \item \textbf{Surrogaat-evaluatie (afstandsschatter):} een computationeel lichte benadering van route-afstand die wordt ingezet binnen de heuristische zoekprocedure om kandidaatbatches efficiënt te rangschikken.
-\end{enumerate}
+Dit hoofdstuk beschrijft enkel het plan van aanpak. De technische details van het MIP-model, de heuristiek, de afstandsschatter en de experimenten worden in afzonderlijke hoofdstukken uitgewerkt. De methodologie wordt hieronder opgesplitst in vijf fasen: literatuurstudie, data- en scenario-opbouw, ontwikkeling van het MIP-model, ontwikkeling van de heuristische aanpak met afstandsschatter, en experimentele evaluatie.
+
+\section{Fase 1: Literatuurstudie}
+De eerste fase bestaat uit een gerichte literatuurstudie. Het doel is om het onderzoek te positioneren binnen bestaande literatuur over orderpicking, orderbatching, picker routing, geïntegreerde optimalisatie, heuristische methoden en surrogaatbenaderingen. De nadruk ligt op studies waarin batching en routing niet volledig los van elkaar worden behandeld, aangezien die koppeling centraal staat in deze bachelorproef.
+
+Deze fase heeft drie functies. Ten eerste verduidelijkt ze waarom loopafstand een relevante prestatiemaat is in manuele picker-to-parts systemen. Ten tweede toont ze waarom batchingbeslissingen niet alleen administratief, maar ook ruimtelijk beoordeeld moeten worden. Ten derde onderbouwt ze waarom exacte optimalisatie en heuristische methoden elk een andere rol krijgen: MIP als benchmark waar dat computationeel haalbaar is, en een heuristiek als schaalbare benadering voor grotere instances.
+
+De deliverable van deze fase is het theoretisch kader in Hoofdstuk~\ref{ch:stand-van-zaken}. Dat kader vormt de basis voor de keuzes in de rest van de bachelorproef: statische waves als controleerbare experimentele setting, MIP als referentiepunt voor kleine waves, en een afstandsbewuste heuristiek voor grotere waves.
+
+\section{Fase 2: Data- en scenario-opbouw}
+De tweede fase bestaat uit het opbouwen van reproduceerbare scenario's. Een scenario bevat een magazijnlayout, een set orders, batchcapaciteiten en de afstandsinformatie die nodig is om routes of routekosten te evalueren. De gebruikte data kunnen synthetisch gegenereerd zijn of afkomstig zijn uit realistische magazijnbestanden. In beide gevallen is het doel hetzelfde: een consistente input creëren waarop baselines, heuristiek en MIP-referentie onder dezelfde voorwaarden getest kunnen worden.
+
+De magazijnlayout wordt voorgesteld als een graaf. Knopen stellen relevante locaties voor, zoals depotlocaties, picklocaties of transitpunten. Bogen stellen toegelaten verplaatsingen voor. Op basis daarvan worden kortste-pad afstanden gebruikt om de routekost tussen locaties te bepalen. Deze keuze sluit aan bij de literatuur uit Hoofdstuk~\ref{ch:stand-van-zaken}: de afstandsstructuur van een magazijn hangt af van de feitelijke layout en kan niet altijd betrouwbaar worden voorgesteld door een eenvoudige geometrische afstand.
+
+Orders worden opgebouwd uit één of meerdere orderlijnen, waarbij elke orderlijn verwijst naar een picklocatie. Een batch is vervolgens een verzameling orders die samen gepickt worden. Voor elke batch wordt gecontroleerd of de opgelegde capaciteit gerespecteerd wordt. Afhankelijk van de beschikbare data kan capaciteit verwijzen naar volume, gewicht of een maximaal aantal orders per batch.
+
+De deliverable van deze fase is een reeks reproduceerbare testinstances. Deze instances vormen de input voor alle volgende fasen. Belangrijk is dat alle methoden op dezelfde scenario's worden toegepast, zodat verschillen in resultaat kunnen worden toegeschreven aan de methode en niet aan afwijkende inputdata.
+
+\section{Fase 3: Ontwikkeling van het MIP-model als benchmark}
+De derde fase bestaat uit het ontwikkelen van een MIP-model voor geïntegreerde batching en routing. Het doel van dit model is om kleine waves exact of quasi-exact op te lossen. Het model bepaalt welke orders aan welke batches worden toegewezen en welke routekost daaruit voortkomt. De primaire doelstelling is het minimaliseren van de totale routeafstand over alle batches.
+
+De methode bestaat uit het formuleren van sets, parameters, beslissingsvariabelen, een doelfunctie en restricties. De belangrijkste restricties hebben betrekking op order-to-batch assignment, batchcapaciteit, activatie van picklocaties, routeconsistentie en subtour-eliminatie of connectiviteit. De technische formulering wordt uitgewerkt in Hoofdstuk~4.
+
+Het MIP-model wordt bewust niet gepresenteerd als operationele oplossing voor grote waves. De functie van het model is benchmarken. Op kleine instances kan het model een optimale oplossing leveren of, wanneer de solver niet volledig convergeert, een quasi-exacte referentie met een gerapporteerde optimality gap. Daarom wordt in de evaluatie onderscheid gemaakt tussen een bewezen exact optimum, een quasi-exacte MIP-referentie en een time-limited MIP-oplossing. Alleen wanneer de solverstatus en gap dit toelaten, wordt de MIP-oplossing als exacte benchmark geïnterpreteerd.
+
+De deliverable van deze fase is een MIP-referentiepunt voor kleine waves en een empirisch beeld van de schaalbaarheidsgrens van exacte optimalisatie. Die informatie is nodig om de heuristiek op kleine waves objectief te beoordelen en om te motiveren waarom grotere waves met een andere methode moeten worden aangepakt.
+
+\section{Fase 4: Ontwikkeling van de heuristische aanpak en afstandsschatter}
+De vierde fase richt zich op de ontwikkeling van een schaalbare heuristische methode. Het doel is om haalbare batchindelingen te vinden voor middelgrote en grote waves, waar het MIP-model computationeel minder praktisch wordt. De heuristiek wordt eerst gevalideerd op kleine waves, waar vergelijking met de MIP-referentie mogelijk is. Daarna wordt ze toegepast op grotere waves om schaalbaarheid en stabiliteit te onderzoeken.
+
+De heuristische aanpak bestaat uit twee onderdelen. Eerst wordt een initiële oplossing opgebouwd met eenvoudige batchingregels of baselines, zoals sequential first-fit, random batching of proximity batching. Daarna wordt de oplossing verbeterd via lokale zoekoperatoren. Mogelijke operatoren zijn het verplaatsen van een order naar een andere batch, het wisselen van orders tussen batches en het gezamenlijk verplaatsen van meerdere orders. Elke stap moet de batchcapaciteit blijven respecteren.
+
+Een centraal aandachtspunt is de kost van route-evaluatie. Een lokale zoekheuristiek onderzoekt veel kandidaatwijzigingen. Wanneer elke kandidaatoplossing volledig exact geëvalueerd moet worden, kan de evaluatiekost snel dominant worden. Daarom wordt een afstandsschatter gebruikt als computationeel lichte surrogaat-evaluator. Deze schatter gebruikt structurele kenmerken van een batch, zoals het aantal unieke picklocaties, de afstand tot het depot, spreiding over gangen of zones en onderlinge spreiding van picklocaties. Het doel is niet om de exacte routeafstand perfect te voorspellen, maar om kandidaatoplossingen snel te rangschikken of voor te selecteren.
+
+In de experimentele methode blijft de finale beoordeling van oplossingen gebaseerd op de routekost volgens de gekozen route-evaluator. De afstandsschatter mag de zoekprocedure dus sturen, maar vervangt de uiteindelijke evaluatie niet volledig. Dat onderscheid is belangrijk: de schatter is een hulpmiddel om de zoekruimte efficiënter te doorzoeken, geen zelfstandig optimalisatiemodel. Daarom wordt de kwaliteit van de afstandsschatter zowel afzonderlijk als binnen de volledige heuristiek beoordeeld. Afzonderlijk kan gekeken worden naar foutmaten of correlatie met de berekende routeafstand. Binnen de heuristiek wordt vooral onderzocht of de schatter leidt tot minder dure evaluaties en lagere rekentijd zonder een disproportioneel verlies aan oplossingskwaliteit.
+
+De deliverable van deze fase is een heuristische batchingmethode met een expliciete rol voor afstandsinformatie. De methode moet haalbare oplossingen genereren, afstandsbewust zoeken en voldoende metadata opleveren om het zoekproces te analyseren, zoals runtime, aantal onderzochte kandidaatmoves, aantal route-evaluaties en verbetering ten opzichte van baselines.
+
+\section{Fase 5: Experimentele evaluatie}
+De vijfde fase bestaat uit de experimentele evaluatie. Het doel is om zowel oplossingskwaliteit als computationele schaalbaarheid te beoordelen. De experimenten worden opgebouwd rond drie vergelijkingen.
+
+Eerst wordt de heuristiek op kleine waves vergeleken met de MIP-referentie. In deze fase staat oplossingskwaliteit centraal. De afstand tussen de heuristische oplossing en de MIP-oplossing wordt gerapporteerd als absolute afwijking en, wanneer de MIP-oplossing exact is, als gap ten opzichte van de exacte benchmark. Wanneer de MIP-oplossing niet bewezen exact is, wordt de vergelijking voorzichtiger geïnterpreteerd als vergelijking met een MIP-referentie of incumbent.
+
+Daarna wordt de wavegrootte stapsgewijs verhoogd om de schaalbaarheidsgrens van het MIP-model zichtbaar te maken. Hierbij worden runtime, solverstatus, beste bound, optimality gap en timeouts gerapporteerd. Deze fase moet aantonen vanaf welk punt exacte optimalisatie niet langer praktisch bruikbaar is binnen het opgelegde rekenbudget.
+
+Ten slotte wordt de heuristiek geëvalueerd op middelgrote en grote waves. In deze fase ligt de nadruk op runtime, totale routeafstand, verbetering ten opzichte van baselines en stabiliteit over meerdere runs of seeds. Indien de afstandsschatter wordt gebruikt om kandidaatmoves te filteren of te rangschikken, wordt ook gerapporteerd hoeveel kandidaatoplossingen goedkoop geschat werden en hoeveel uiteindelijk met de duurdere route-evaluator zijn beoordeeld. Zo kan worden onderzocht of de schatter werkelijk bijdraagt aan schaalbaarheid.
+
+Bij de interpretatie van routeafstand wordt rekening gehouden met de gebruikte route-evaluator. Voor kleine batches kan routeafstand exact worden berekend. Voor grotere batches kan een heuristische route-evaluatie nodig zijn. In dat geval wordt de afstand geïnterpreteerd als een consistente routekost binnen de gekozen evaluator, niet als bewezen optimale routeafstand. Deze nuance is noodzakelijk om de resultaten correct te rapporteren.
+
+De deliverable van deze fase is een set tabellen, grafieken en samenvattende statistieken over objective value, routeafstand, runtime, optimality gap, solverstatus, timeouts, baselineverbetering en schaalbaarheid. Deze resultaten vormen de basis voor de conclusie van de bachelorproef.
+
+\section{Afbakening van de methodologie}
+Deze methodologie beperkt zich tot statische orderbatching binnen vooraf bepaalde waves. Orders worden verondersteld beschikbaar te zijn op het moment waarop batching wordt uitgevoerd. Dynamische orderinstroom, realtime herplanning en rolling-horizon planning worden niet onderzocht. Deze beperking is bewust gekozen om de vergelijking tussen MIP, heuristiek en afstandsschatter controleerbaar te houden.
+
+De primaire prestatiemaat is totale loopafstand of routeafstand. Rekentijd, schaalbaarheid en stabiliteit worden eveneens geëvalueerd, maar servicecriteria zoals due times, wachttijden, prioriteiten of pickerbeschikbaarheid worden niet als volwaardige optimalisatiedoelen gemodelleerd. Congestie tussen pickers, menselijk gedrag en blokkeringen in het magazijn vallen eveneens buiten de scope.
+
+Het MIP-model wordt gebruikt als benchmark voor kleine waves en als instrument om de schaalbaarheidsgrens van exacte optimalisatie te onderzoeken. De heuristiek wordt gebruikt als schaalbare methode voor grotere waves. De afstandsschatter wordt onderzocht als hulpmiddel binnen de heuristiek om route-evaluaties goedkoper te maken. Deze afbakening zorgt ervoor dat elk onderdeel een duidelijke rol krijgt binnen het onderzoek: MIP levert referentiekwaliteit waar mogelijk, de heuristiek levert schaalbaarheid, en de afstandsschatter ondersteunt efficiënte evaluatie binnen de zoekprocedure.

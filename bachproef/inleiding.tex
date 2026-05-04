@@ -36,101 +36,97 @@
 % \label{sec:opzet-bachelorproef}
 
 \section{Probleemstelling en context}
-Orderpicking is in veel magazijnen de meest arbeidsintensieve activiteit: medewerkers verplaatsen zich doorheen gangen en kruispaden om items te verzamelen, waarna de verzamelde items aan een depot worden geconsolideerd.
-In manuele picker-to-parts systemen is die verplaatsing doorgaans de dominante component in de totale picktijd en dus ook in de operationele kost \autocite{DeKoster2007,Massae2020}.
-Dat maakt loopafstand een geschikte, meetbare proxy voor efficiëntieverbetering, zeker wanneer de magazijnlayout en de orderstroom niet fundamenteel mogen veranderen.
 
-Naast afstand is ook service belangrijk: orders moeten binnen een bepaalde doorlooptijd of cut-off verwerkt worden.
-In veel operationele settings wordt daarom gewerkt met waves of tijdsvensters waarin orders worden gegroepeerd en vervolgens afgewerkt.
-Dergelijke keuzes beïnvloeden niet alleen de totale afstand, maar ook wachttijden en prioritering.
-Een volledig dynamische planner bouwen valt buiten deze bachelorproef, maar een beperkte evaluatie met rolling horizon geeft wél inzicht in of een methode stabiel blijft wanneer de orderpool doorheen de tijd verandert \autocite{DauodWon2022}.
+Orderpicking is in veel magazijnen een van de meest arbeidsintensieve activiteiten. In manuele picker-to-parts systemen verplaatsen medewerkers zich doorheen gangen en kruispaden om items te verzamelen, waarna de verzamelde items aan een depot of consolidatiepunt worden afgewerkt. Die verplaatsing vormt doorgaans een dominante component in de totale picktijd en dus ook in de operationele kost \autocite{DeKoster2007,Massae2020}. Daarom is loopafstand een geschikte en meetbare proxy om efficiëntieverbeteringen in manuele orderpicking te onderzoeken.
 
-De bedrijfscontext waarin dit onderzoek plaatsvindt is bijkomend interessant omdat er gewerkt wordt met real-world orders en layouts.
-Dat vermijdt een veelvoorkomend probleem in orderpickingonderzoek: oplossingen kunnen op synthetische data goed presteren maar blijken fragiel wanneer orders niet uniform verdeeld zijn of wanneer layouts onregelmatigheden bevatten.
-Daarom is het expliciet de bedoeling om algoritmen niet alleen in een geïdealiseerde setting te testen, maar ook op de natuurlijke variatie die uit echte orderstromen voortkomt.
+Een belangrijk beslissingsprobleem binnen orderpicking is orderbatching. Daarbij worden meerdere orders samengevoegd in een batch, zodat ze in één pickronde kunnen worden verzameld. In principe kan batching loopafstand verminderen, omdat overlappende verplaatsingen gebundeld worden. In de praktijk is dit echter niet vanzelfsprekend. Orders die administratief of inhoudelijk goed samen lijken te passen, liggen niet noodzakelijk ruimtelijk dicht bij elkaar in het magazijn. Een batchbeslissing heeft daardoor rechtstreeks invloed op de route die nadien moet worden afgelegd.
 
-Binnen deze bachelorproef wordt gewerkt met een reële magazijnlayout (grafisch model van gangen en locaties) en met reële klantbestellingen uit de bedrijfscontext.
-Deze data wordt geanonimiseerd en gebruikt om algoritmen te evalueren in scenario's die representatief zijn voor de praktijk.
-Het vertrekpunt is een herkenbaar probleem in operationele planning: orderbatching gebeurt vaak met heuristieken die vooral sturen op eenvoudige regels (bv. capaciteitsvulling of lokale nabijheid), terwijl de werkelijke route-afstand slechts impliciet of helemaal niet wordt meegenomen.
-Wanneer ordervolumes toenemen, wordt deze vereenvoudiging problematisch omdat kleine beslissingsfouten zich opstapelen tot significante extra loopafstand.
+Binnen deze bachelorproef wordt een wave beschouwd als een vooraf bepaalde set orders die op één beslissingsmoment beschikbaar is voor batching. De focus ligt dus op statische waves: de orders binnen een instance worden als gegeven beschouwd op het moment waarop de batchbeslissing genomen wordt. Dynamische orderinstroom, realtime herplanning en rolling-horizon planning worden niet meegenomen in de experimentele opzet. Deze afbakening maakt het mogelijk om de kern van het probleem gecontroleerd te onderzoeken: hoe beïnvloedt het expliciet meenemen van route-afstand de kwaliteit en schaalbaarheid van orderbatching?
 
-De literatuur toont dat batching en routing sterk interageren.
-Wanneer planningproblemen sequentieel worden opgelost (eerst batches vormen, daarna routes bepalen), kan de globale prestatie suboptimaal zijn \autocite{VanGils2018}.
-Tegelijk is de geïntegreerde variant computationeel zwaar, waardoor exacte optimalisatie niet schaalbaar is naar realistische instanties \autocite{Zulj2018}.
-Deze bachelorproef vertrekt daarom vanuit een compromisbasis: exact waar het kan (benchmarking), en schaalbaar waar het moet (benadering), met expliciete aandacht voor de kwaliteit van de benadering.
+De bedrijfscontext waarin dit onderzoek plaatsvindt is bijkomend relevant omdat gewerkt wordt met realistische magazijnlayouts en ordergegevens uit de praktijk. Veel orderpickingonderzoek maakt gebruik van vereenvoudigde of synthetische layouts. Zulke testdata zijn nuttig om methoden te vergelijken, maar ze kunnen bepaalde praktische moeilijkheden verbergen. Reële layouts bevatten vaker onregelmatigheden, zones, meerdere doorgangen of afstandsstructuren die niet goed samenvallen met eenvoudige geometrische aannames. Daarom wordt de magazijnlayout in deze bachelorproef voorgesteld als een graaf, waarbij knopen locaties of kruispunten voorstellen en bogen toegelaten verplaatsingen weergeven.
+
+Het vertrekpunt is een herkenbaar probleem in operationele planning: orderbatching gebeurt vaak met eenvoudige regels, bijvoorbeeld op basis van capaciteit, ordergrootte of lokale nabijheid, terwijl de werkelijke route-afstand slechts beperkt of impliciet wordt meegenomen. Wanneer ordervolumes toenemen, kunnen kleine inefficiënties in batchvorming zich opstapelen tot een significante extra loopafstand. De literatuur toont bovendien dat batching en routing sterk met elkaar interageren. Wanneer eerst batches worden gevormd en pas daarna routes worden bepaald, kan de globale prestatie suboptimaal zijn \autocite{VanGils2018}.
+
+Een volledig geïntegreerde optimalisatie van batching en routing is inhoudelijk aantrekkelijk, omdat ze beide beslissingen samen bekijkt. Tegelijk is zo'n geïntegreerde aanpak computationeel zwaar. Exacte optimalisatie is daarom niet vanzelfsprekend schaalbaar naar grotere probleeminstanties. Deze bachelorproef vertrekt vanuit dat spanningsveld: exact waar het kan, via een Mixed Integer Programming-model als benchmark voor kleine waves, en schaalbaar waar het moet, via een heuristische aanpak met een computationeel lichte afstandsschatter.
 
 \section{Onderzoeksdoelstelling}
-De centrale doelstelling is een tweefasige aanpak uitwerken en evalueren om loopafstand in manuele orderpicking te reduceren:
-(1) een exacte Mixed Integer Programming (MIP) formulering als referentie (benchmark) voor kleine tot middelgrote probleeminstanties, en
-(2) een schaalbare, heuristische aanpak waarbij route-afstand niet volledig exact berekend moet worden tijdens de zoektocht, maar benaderd wordt via een afstandsschatter.
+
+De centrale doelstelling van deze bachelorproef is een tweefasige aanpak uitwerken en evalueren om de totale loopafstand bij manuele orderpicking te verminderen. De eerste fase bestaat uit een exacte Mixed Integer Programming-formulering die batching en routing geïntegreerd modelleert. Dit MIP-model wordt gebruikt als benchmark voor kleine probleeminstanties. De tweede fase bestaat uit een schaalbare heuristische methode die ook op grotere waves toepasbaar is. Binnen die heuristiek wordt route-afstand niet voor elke kandidaatoplossing volledig exact berekend, maar benaderd via een afstandsschatter.
 
 Concreet beoogt deze bachelorproef drie soorten output:
 \begin{itemize}
-  \item een formeel probleemmodel (sets, parameters en constraints) dat herbruikbaar is voor benchmarking en simulatie;
-  \item een reproduceerbare experimentele pipeline (data-inlezen, pre-processing, scenario-opbouw, logging van resultaten);
-  \item een vergelijkende analyse van methoden met aandacht voor zowel \emph{oplossingskwaliteit} (afstand) als \emph{rekenbudget} (tijd, schaalbaarheid).
+  \item een formeel probleemmodel met sets, parameters, beslissingsvariabelen en restricties dat gebruikt kan worden als exacte benchmark;
+  \item een heuristische batchingmethode die afstandsinformatie gebruikt zonder dat elke kandidaatoplossing volledig exact geëvalueerd moet worden;
+  \item een reproduceerbare experimentele evaluatie waarin oplossingskwaliteit, routeafstand, rekentijd en schaalbaarheid systematisch worden vergeleken.
 \end{itemize}
 
-De keuze voor een tweefasige structuur is methodologisch gemotiveerd.
-In een NP-hard probleem is het onvoldoende om enkel een heuristiek te presenteren zonder te weten hoe goed of slecht die in verhouding tot het optimum is.
-Door op kleinere instanties een exacte of quasi-optimale referentie te berekenen, wordt het mogelijk om de kwaliteit van benaderende methoden geloofwaardig te rapporteren \autocite{Zulj2018,Hedayati2024}.
+De keuze voor een tweefasige structuur is methodologisch gemotiveerd. In een combinatorisch optimalisatieprobleem is het onvoldoende om alleen een heuristiek te presenteren zonder referentiepunt. Een heuristiek kan snel zijn, maar snelheid is slechts relevant wanneer de gevonden oplossingen ook voldoende goed zijn. Door op kleine waves een exacte of quasi-exacte MIP-oplossing te berekenen, wordt het mogelijk om de kwaliteit van de heuristiek geloofwaardig te beoordelen \autocite{Hedayati2024}. Op grotere waves verschuift de nadruk vervolgens naar schaalbaarheid, omdat het MIP-model daar computationeel minder praktisch bruikbaar wordt.
 
-In tegenstelling tot een louter analytische afstandsbenadering wordt in deze bachelorproef expliciet gekozen om de afstandsschatter te definiëren als een computationeel lichte benaderingsmethode voor route-afstand. De afstandsschatter heeft geen predictief karakter in de zin van machine learning, maar fungeert als surrogaat-evaluator binnen een optimalisatieprocedure. In combinatorische optimalisatie wordt het gebruik van dergelijke surrogaatmodellen vaak gemotiveerd door de hoge kost van exacte evaluaties \autocite{Jin2011}. 
-De kwaliteit van deze benadering wordt niet uitgedrukt via een voorspellingsfout, maar via de afwijking ten opzichte van een exacte of quasi-optimale referentie-oplossing (afstandsgap). Het doel is om tijdens de zoekprocedure snel kandidaatbatches te kunnen vergelijken, terwijl enkel geselecteerde oplossingen exact worden geëvalueerd.
+De afstandsschatter wordt in deze bachelorproef opgevat als een computationeel lichte surrogaat-evaluator voor route-afstand. Het doel is niet om een zelfstandig voorspellend model te bouwen, maar om kandidaatbatches snel genoeg te kunnen vergelijken binnen een zoekprocedure. In combinatorische optimalisatie worden zulke surrogaatbenaderingen gebruikt wanneer exacte evaluaties te duur zijn om voor elke kandidaatoplossing uit te voeren \autocite{Jin2011}. De kwaliteit van de afstandsschatter wordt daarom niet alleen beoordeeld op voorspellingsfout, maar vooral op zijn effect binnen de volledige heuristiek: daalt de rekentijd zonder een disproportioneel verlies aan oplossingskwaliteit?
 
 \section{Onderzoeksvraag en deelvragen}
+
 De hoofdonderzoeksvraag luidt als volgt:
 
 \begin{quote}
-\emph{In welke mate kan het expliciet meenemen van (geschatte) route-afstand bij orderbatching leiden tot een reductie van de totale loopafstand in een realistische magazijncontext, rekening houdend met computationele beperkingen en praktische inzetbaarheid?}
+\emph{In welke mate kan het expliciet meenemen van geschatte route-afstand bij orderbatching leiden tot een reductie van de totale loopafstand in een realistische magazijncontext, rekening houdend met computationele beperkingen en praktische inzetbaarheid?}
 \end{quote}
 
-Deze hoofdvraag wordt opgesplitst in deelvragen die samen zowel de optimalisatie- als de benaderingscomponent afdekken:
+Deze hoofdvraag wordt opgesplitst in deelvragen die samen de modellering, benchmarking, heuristiek en evaluatie afdekken:
+
 \begin{itemize}
-  \item \textbf{Datavraag:} Welke kenmerken van reële orders en layouts verklaren variatie in route-afstand (bv. spreiding van picklocaties, aantal gangwissels, ``aisle span'') en hoe kunnen deze kenmerken betrouwbaar geëxtraheerd worden uit de beschikbare data?
-  \item \textbf{Exacte benchmark:} Tot welke probleemgrootte (aantal orders, orderlijnen per order, batchcapaciteit) kan een geïntegreerd MIP-model binnen aanvaardbare tijd een bewezen optimale of quasi-optimale oplossing leveren, en hoe gevoelig is dit voor layoutcomplexiteit?
-  \item \textbf{Afstandsschatter:} Welke structurele batch- en layoutkenmerken zijn geschikt om route-afstand op een computationeel lichte manier te benaderen, en hoe wordt de kwaliteit van deze benadering geëvalueerd ten opzichte van een exacte benchmark (afstandsgap)?
-  \item \textbf{Integratievraag:} Op welke manier kan een afstandsschatter geïntegreerd worden in een batching-heuristiek zodat de totale rekentijd daalt zonder een disproportioneel kwaliteitsverlies in totale loopafstand?  
-  \item \textbf{Minimale dynamiek:} Welke impact heeft een beperkte dynamische setting (orders met aankomsttijd, batching per wave/rolling horizon) op de performantie van de voorgestelde aanpak ten opzichte van een volledig statische batchplanning?
+  \item \textbf{Datavraag:} Welke kenmerken van orders, batches en magazijnlayouts zijn relevant om route-afstand te verklaren, en hoe kunnen deze kenmerken betrouwbaar worden afgeleid uit de beschikbare data?
+
+  \item \textbf{Exacte benchmark:} Tot welke probleemgrootte kan een geïntegreerd MIP-model voor batching en routing binnen een aanvaardbare rekentijd een optimale of quasi-optimale oplossing leveren?
+
+  \item \textbf{Afstandsschatter:} Welke structurele batch- en layoutkenmerken zijn geschikt om route-afstand op een computationeel lichte manier te benaderen?
+
+  \item \textbf{Integratievraag:} Hoe kan een afstandsschatter worden geïntegreerd in een batchingheuristiek zodat kandidaatoplossingen snel beoordeeld worden zonder de koppeling met routekosten volledig los te laten?
+
+  \item \textbf{Evaluatievraag:} Hoe verhoudt de heuristische aanpak zich tot de MIP-benchmark op kleine waves, en hoe schaalt de heuristiek op middelgrote en grote waves waar exacte optimalisatie minder praktisch wordt?
 \end{itemize}
 
 \section{Afbakening}
-Om de scope haalbaar te houden binnen een bachelorproef, worden de volgende keuzes gemaakt:
-(1) de focus ligt op manuele picker-to-parts orderpicking in een vast magazijn;
-(2) de optimalisatiecomponent focust primair op loopafstand (secundair wordt rekentijd en, in de dynamische uitbreiding, eenvoudige service metrics bekeken);
-(3) congestie tussen meerdere pickers, blokkeringen en menselijk gedrag worden niet expliciet gemodelleerd, behalve voor zover dit via data indirect zichtbaar is;
-(4) de dynamische uitbreiding blijft beperkt tot een rolling-horizon batchinglogica, geïnspireerd door concepten uit real-time orderpicking literatuur \autocite{DauodWon2022};
-(5) er wordt geen integratie in een productiesysteem opgeleverd, wel een reproduceerbare experimentele evaluatie met realistische data.
+
+Om de scope haalbaar en methodologisch scherp te houden, worden in deze bachelorproef de volgende keuzes gemaakt. Ten eerste ligt de focus op manuele picker-to-parts orderpicking binnen een vaste magazijnlayout. Layoutwijzigingen, opslagoptimalisatie en automatische transportsystemen vallen buiten de scope. Ten tweede ligt de primaire optimalisatiedoelstelling op loopafstand. Rekentijd en schaalbaarheid worden eveneens geëvalueerd, maar servicecriteria zoals due times, wachttijden en prioritering worden niet als volwaardige optimalisatiedoelen gemodelleerd.
+
+Ten derde wordt gewerkt met statische waves. Dat betekent dat de orders binnen een experimentele instance als beschikbaar worden beschouwd op het moment waarop batching wordt uitgevoerd. Dynamische orderinstroom, rolling-horizon planning en realtime herplanning vallen buiten de experimentele scope. Deze keuze zorgt ervoor dat de vergelijking tussen MIP, heuristiek en afstandsschatter controleerbaar blijft.
+
+Ten vierde worden congestie tussen meerdere pickers, blokkeringen en menselijk gedrag niet expliciet gemodelleerd. De studie richt zich op de structurele routeafstand die voortkomt uit batchvorming en magazijnlayout. Ten vijfde wordt geen integratie in een productiesysteem opgeleverd. De bijdrage bestaat uit een reproduceerbare experimentele evaluatie met realistische data, niet uit een operationeel planningssysteem dat rechtstreeks in productie wordt ingezet.
 
 \section{Wetenschappelijke en praktische relevantie}
-Wetenschappelijk positioneert deze studie zich op het snijvlak van drie lijnen:
-(i) geïntegreerde orderpickingplanning \autocite{VanGils2018,VanGils2019},
-(ii) schaalbare (meta)heuristieken en afstandsbenaderingen voor batching \autocite{Zulj2018,ValleBeasley2020},
-en (iii) surrogate-assisted optimalisatie binnen combinatorische optimalisatie \autocite{Jin2011}.
 
-Praktisch is de relevantie duidelijk: kleine procentuele verbeteringen in loopafstand kunnen, bij hoge ordervolumes, substantieel doorwegen in totale operationele kost en doorlooptijd.
-Omdat gewerkt wordt met real-world data, kan bovendien onderzocht worden onder welke omstandigheden een methode ``op papier'' ook effectief robuust is in een productiecontext \autocite{Gabellini2024}.
+Wetenschappelijk positioneert deze studie zich op het snijvlak van drie onderzoekslijnen. De eerste lijn is geïntegreerde orderpickingplanning, waarin batching en routing niet volledig los van elkaar worden behandeld \autocite{VanGils2018,VanGils2019}. De tweede lijn bestaat uit schaalbare heuristieken en afstandsbenaderingen voor orderbatching \autocite{Zulj2018,ValleBeasley2020}. De derde lijn is surrogate-assisted optimalisatie, waarbij dure evaluaties tijdelijk worden vervangen of ondersteund door snellere benaderingen \autocite{Jin2011}.
+
+De praktische relevantie ligt in de impact van loopafstand op manuele magazijnprocessen. Kleine procentuele verbeteringen in routeafstand kunnen bij hoge ordervolumes een merkbaar effect hebben op totale picktijd en operationele kost. Bovendien is het in praktijk niet voldoende dat een methode theoretisch goede oplossingen vindt. Ze moet ook binnen een aanvaardbare rekentijd toepasbaar zijn. Door exacte optimalisatie te combineren met een schaalbare heuristische aanpak onderzoekt deze bachelorproef expliciet de trade-off tussen oplossingskwaliteit en computationele haalbaarheid.
+
+Omdat gewerkt wordt met realistische layouts en ordergegevens, kan de methode worden geëvalueerd onder omstandigheden die dichter aansluiten bij de praktijk dan zuiver synthetische testcases. Praktijkgerichte studies tonen bovendien aan dat reële pickingdata bruikbaar zijn voor de evaluatie van orderpickingmethoden, ook wanneer de onderliggende bedrijfsdata om vertrouwelijkheidsredenen niet publiek beschikbaar zijn \autocite{Gabellini2024}.
 
 \section{Datagebruik, anonimisatie en ethiek}
-De gebruikte datasets bevatten informatie over magazijnlayout, picklocaties en klantbestellingen.
-Voor verwerking worden alle direct identificerende velden verwijderd of gepseudonimiseerd (bv. klant-ID's, orderreferenties).
-De analyse wordt uitgevoerd op aggregatieniveau waar mogelijk (bv. batchniveau), en resultaten worden gerapporteerd zonder herleidbare details.
-Wanneer resultaten gedeeld worden, gebeurt dit in de vorm van geanonimiseerde statistieken en synthetische voorbeeldscenario's, zodat bedrijfsgevoelige informatie niet gepubliceerd wordt.
-Deze aanpak sluit aan bij de praktijk in recente studies die reële pickingdata gebruiken maar deze niet publiek kunnen vrijgeven \autocite{Gabellini2024}.
+
+De gebruikte datasets bevatten informatie over magazijnlayout, picklocaties en klantbestellingen. Voor verwerking worden direct identificerende velden verwijderd of gepseudonimiseerd, zoals klant-ID's en orderreferenties. De analyse wordt waar mogelijk uitgevoerd op aggregatieniveau, bijvoorbeeld op batchniveau of instanceniveau. Resultaten worden gerapporteerd zonder herleidbare klant- of bedrijfsdetails.
+
+Wanneer resultaten gedeeld worden, gebeurt dit in de vorm van geanonimiseerde statistieken, geaggregeerde tabellen en synthetische voorbeeldscenario's. Op die manier kan de methodologische waarde van de experimenten worden gerapporteerd zonder bedrijfsgevoelige informatie vrij te geven. Deze aanpak sluit aan bij praktijkgerichte studies waarin reële pickingdata gebruikt worden, maar waarin de onderliggende bedrijfsdata niet publiek beschikbaar zijn \autocite{Gabellini2024}.
 
 
 % Het is gebruikelijk aan het einde van de inleiding een overzicht te
 % geven van de opbouw van de rest van de tekst. Deze sectie bevat al een aanzet
 % die je kan aanvullen/aanpassen in functie van je eigen tekst.
 
-De rest van deze bachelorproef is als volgt opgebouwd:
+\section{Opbouw van deze bachelorproef}
 
-In Hoofdstuk~\ref{ch:stand-van-zaken} wordt een overzicht gegeven van de stand van zaken binnen het onderzoeksdomein, op basis van een literatuurstudie.
+De rest van deze bachelorproef is als volgt opgebouwd.
 
-In Hoofdstuk~\ref{ch:methodologie} wordt de methodologie toegelicht en worden de gebruikte onderzoekstechnieken besproken om een antwoord te kunnen formuleren op de onderzoeksvragen.
+In Hoofdstuk~\ref{ch:stand-van-zaken} wordt de bestaande literatuur besproken rond orderpicking, orderbatching, routing, geïntegreerde optimalisatie, heuristieken en surrogaatbenaderingen. Dit hoofdstuk positioneert de bachelorproef binnen het spanningsveld tussen oplossingskwaliteit en schaalbaarheid.
+
+In Hoofdstuk~\ref{ch:methodologie} wordt de onderzoeksaanpak toegelicht. Daarbij wordt beschreven hoe de studie is opgebouwd, welke fasen worden onderscheiden en waarom MIP, heuristiek en afstandsschatter elk een specifieke rol krijgen binnen het onderzoek.
+
+In Hoofdstuk~\ref{ch:mip} wordt het exacte MIP-model uitgewerkt. Dit hoofdstuk beschrijft de formele componenten van het model, de belangrijkste restricties en de rol van het model als benchmark voor kleine waves.
+
+In Hoofdstuk~\ref{ch:heuristisch} wordt de heuristische aanpak besproken. Daarbij wordt uitgelegd hoe kandidaatoplossingen worden opgebouwd, hoe afstandsinformatie wordt gebruikt en hoe de afstandsschatter binnen de zoekprocedure past.
+
+In Hoofdstuk~\ref{ch:experiment} wordt het experimenteel design beschreven en worden de resultaten geëvalueerd. De nadruk ligt op de vergelijking tussen MIP en heuristiek op kleine waves, de schaalbaarheidslimiet van het MIP-model en de prestaties van de heuristiek op grotere waves.
 
 % TODO: Vul hier aan voor je eigen hoofstukken, één of twee zinnen per hoofdstuk
 
-In Hoofdstuk~\ref{ch:conclusie}, tenslotte, wordt de conclusie gegeven en een antwoord geformuleerd op de onderzoeksvragen. Daarbij wordt ook een aanzet gegeven voor toekomstig onderzoek binnen dit domein.
-
-
+In Hoofdstuk~\ref{ch:conclusie} wordt de conclusie geformuleerd. Daarin wordt teruggekoppeld naar de onderzoeksvraag, worden de belangrijkste bevindingen samengevat en worden beperkingen en mogelijkheden voor toekomstig onderzoek besproken.
